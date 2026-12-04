@@ -409,12 +409,16 @@
     "contactUs": "Contact",
     "emailLabel": "E-mail",
     "emailAddress": "contact@pharma4ghana.com",
-    "RSIN": "12345678910",
+    "RSIN": "8701.31.448",
     "phoneLabel": "Telefoon",
     "phoneNumber": "+31 20 123 4567",
     "address": "Vught, Nederland",
     "followUs": "Volg ons",
     "copyright": "© 2026 Pharma4Ghana. Alle rechten voorbehouden.",
-    "nonprofit": "Geregistreerde Non-Profit Stichting — KvK 12345678"
+    "nonprofit": "Geregistreerde Non-Profit Stichting — KvK 42195695",
+    "subscription": {
+      "loginHint": "Log in om uw abonnement te beheren",
+      "link": "Beheer abonnement"
+    }
   }
 }
