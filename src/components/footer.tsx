@@ -160,8 +160,16 @@ export default async function Footer({ locale }: FooterProps) {
                 <span>{t("address")}</span>
               </li>
             </ul>
-            <div className="mt-8">
-              <span className="text-ghana-gold">RSIN: </span> {t("RSIN")}
+            <div className="mt-8 grid grid-cols-[max-content_1fr] gap-x-2 gap-y-1">
+              <span className="text-ghana-gold">{t("CoC.label")}:</span>
+              <span>{t("CoC.number")}</span>
+              <span className="text-ghana-gold">RSIN:</span>
+              <span>{t("RSIN.number")}</span>
+              {t("RSIN.description") && (
+                <span className="ml-4 col-span-2 text-gray-300 text-sm">
+                  {t("RSIN.description")}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -180,7 +188,7 @@ export default async function Footer({ locale }: FooterProps) {
               {t("subscription.link")}
             </a>
           )}
-          {/* <p className="text-green-300 text-xs">{t("nonprofit")}</p> */}
+          <p className="text-green-300 text-xs">{t("nonprofit")}</p>
         </div>
       </div>
     </footer>
