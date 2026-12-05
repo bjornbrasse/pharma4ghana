@@ -188,7 +188,7 @@ export default async function Footer({ locale }: FooterProps) {
               {t("subscription.link")}
             </a>
           )}
-          <p className="text-green-300 text-xs">{t("nonprofit")}</p>
+          {/* <p className="text-green-300 text-xs">{t("nonprofit")}</p> */}
         </div>
       </div>
     </footer>
