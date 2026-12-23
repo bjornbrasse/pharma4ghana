@@ -272,7 +272,7 @@ export const processEvent = internalAction({
         await syncSubscription(ctx, event, event.data.object);
         break;
       case "customer.subscription.deleted":
-        await syncSubscription(ctx, event, await getSubscription(event.data.object.id));
+        await syncSubscription(ctx, event, event.data.object);
         break;
       case "refund.created":
         await processRefund(ctx, event.data.object);

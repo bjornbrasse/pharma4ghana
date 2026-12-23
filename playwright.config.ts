@@ -30,6 +30,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: {
         NEXT_PUBLIC_DONATIONS_ENABLED: "true",
+        NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED: "true",
         NEXT_DIST_DIR: ".next-playwright",
         STRIPE_SECRET_KEY: "sk_test_playwright",
         STRIPE_CUSTOMER_PORTAL_URL:

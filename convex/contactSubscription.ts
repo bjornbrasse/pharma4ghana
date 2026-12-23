@@ -46,8 +46,8 @@ export const syncSubscription = internalMutation({
     }
     const current = await ctx.db
       .query("donationSubscription")
-      .withIndex("by_contact_and_valid_to", (q) =>
-        q.eq("contactId", contactId).eq("validTo", undefined),
+      .withIndex("by_stripe_subscription_and_valid_to", (q) =>
+        q.eq("stripeSubscriptionId", args.stripeSubscriptionId).eq("validTo", undefined),
       )
       .unique();
     if (current && args.stripeEventCreatedAt < current.lastStripeEventCreatedAt) {

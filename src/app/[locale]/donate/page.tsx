@@ -4,7 +4,7 @@ import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import DonateForm from "@/components/donate-form";
-import { paymentFunctionAvailable } from "@/lib/payment-config";
+import { monthlyDonationFunctionAvailable, paymentFunctionAvailable } from "@/lib/payment-config";
 
 export async function generateMetadata({
   params,
@@ -78,7 +78,11 @@ export default async function DonatePage({
           ) : null}
 
           <div className="rounded-3xl border border-gray-100 bg-white p-3 shadow-xl shadow-slate-900/5 sm:p-4">
-            <DonateForm locale={locale} enabled={stripeEnabled} />
+            <DonateForm
+              locale={locale}
+              enabled={paymentFunctionAvailable && stripeEnabled}
+              monthlyEnabled={monthlyDonationFunctionAvailable}
+            />
           </div>
 
           <div className="mt-4 flex items-center justify-center gap-3 text-xs text-slate-500">

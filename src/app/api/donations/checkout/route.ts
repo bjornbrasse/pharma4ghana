@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prepareDonationCheckout, subscribeToNewsletter } from "@/lib/convex-server";
 import { donationOptions } from "@/lib/donation-options";
 import { donationCheckoutSchema } from "@/lib/donation-schema";
-import { paymentFunctionAvailable } from "@/lib/payment-config";
+import { isDonationFrequencyAvailable, paymentFunctionAvailable } from "@/lib/payment-config";
 import { getSiteUrl } from "@/lib/site-url";
 import { getStripeClient } from "@/lib/stripe";
 
@@ -37,6 +37,13 @@ export async function POST(request: NextRequest) {
 
     const { amount, frequency, locale, purpose, donorName, donorEmail, newsletterOptIn } =
       parsedDonation.data;
+    if (!isDonationFrequencyAvailable(frequency)) {
+      return NextResponse.json(
+        { error: "Monthly donations are temporarily unavailable." },
+        { status: 503 },
+      );
+    }
+
     const stripe = getStripeClient();
     const origin = request.nextUrl.origin;
     const recurring = frequency === "monthly";
@@ -65,23 +72,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const customer = await stripe.customers.create({
-      name: donorName,
-      email: donorEmail,
-      metadata: {
-        newsletter_opt_in: newsletterMetadata,
-        source: "donation-page",
-      },
-    });
-
     const session = await stripe.checkout.sessions.create({
       mode: recurring ? "subscription" : "payment",
       ...(!recurring ? { submit_type: "donate" as const } : {}),
-      customer: customer.id,
-      customer_update: {
-        address: "auto",
-        name: "auto",
-      },
+      customer_email: donorEmail,
+      ...(!recurring ? { customer_creation: "always" as const } : {}),
       billing_address_collection: "required",
       success_url: `${origin}/${locale}/donate/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/${locale}/donate?status=cancel`,
@@ -125,7 +120,15 @@ export async function POST(request: NextRequest) {
               },
             },
           }
-        : {}),
+        : {
+            payment_intent_data: {
+              metadata: {
+                locale,
+                purpose,
+                source: "donation-page",
+              },
+            },
+          }),
       payment_method_types: ["ideal", "card"],
       custom_text: {
         // terms_of_service_acceptance: {

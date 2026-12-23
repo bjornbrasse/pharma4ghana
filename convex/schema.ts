@@ -40,7 +40,8 @@ const schema = defineSchema({
     createdAt: v.number(),
   })
     .index("by_stripe_event", ["stripeEventId"])
-    .index("by_contact_and_valid_to", ["contactId", "validTo"]),
+    .index("by_contact_and_valid_to", ["contactId", "validTo"])
+    .index("by_stripe_subscription_and_valid_to", ["stripeSubscriptionId", "validTo"]),
 
   donation: defineTable({
     contactId: v.id("contact"),

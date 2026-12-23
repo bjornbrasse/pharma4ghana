@@ -366,10 +366,12 @@ test.describe("receipt protection", () => {
         const checkout = await fixtureResponse.json();
         expect(checkout["line_items[0][price_data][unit_amount]"]).toBe(String(amount * 100));
         expect(checkout["metadata[purpose]"]).toBe(purpose);
-        expect(checkout.customer).toBe("cus_test_donor");
+        expect(checkout.customer).toBeUndefined();
+        expect(checkout.customer_email).toBe(donorDetails.donorEmail);
         expect(checkout["metadata[newsletter_opt_in]"]).toBe("true");
         if (frequency === "monthly") {
           expect(checkout["mode"]).toBe("subscription");
+          expect(checkout.customer_creation).toBeUndefined();
           expect(checkout["line_items[0][price_data][product]"]).toBe(product);
           expect(checkout["line_items[0][price_data][recurring][interval]"]).toBe("month");
           expect(checkout["line_items[0][price_data][product_data][name]"]).toBeUndefined();
@@ -377,21 +379,16 @@ test.describe("receipt protection", () => {
           expect(checkout["subscription_data[metadata][newsletter_opt_in]"]).toBe("true");
         } else {
           expect(checkout["mode"]).toBe("payment");
+          expect(checkout.customer_creation).toBe("always");
           expect(checkout["line_items[0][price_data][product]"]).toBeUndefined();
           expect(checkout["line_items[0][price_data][product_data][name]"]).toBe(
             "Donation to Pharma4Ghana",
           );
           expect(checkout["line_items[0][price_data][recurring][interval]"]).toBeUndefined();
+          expect(checkout["payment_intent_data[metadata][source]"]).toBe("donation-page");
+          expect(checkout["payment_intent_data[metadata][purpose]"]).toBe(purpose);
         }
       }
     }
-
-    const customerResponse = await request.get("http://127.0.0.1:4100/customer-request");
-    expect(customerResponse.status()).toBe(200);
-    await expect(customerResponse.json()).resolves.toMatchObject({
-      email: donorDetails.donorEmail,
-      name: donorDetails.donorName,
-      "metadata[newsletter_opt_in]": "true",
-    });
   });
 });

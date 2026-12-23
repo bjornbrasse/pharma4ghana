@@ -60,9 +60,14 @@ STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
 NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
 CONVEX_SYNC_SECRET=generate_a_long_random_secret
 NEXT_PUBLIC_DONATIONS_ENABLED=false
+NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED=false
 ```
 
 Set `NEXT_PUBLIC_DONATIONS_ENABLED=true` only when the Stripe and receipt configuration is ready.
+Set `NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED=true` only when recurring Stripe Checkout is ready.
+Both switches are strict opt-ins. Turning off the global switch blocks all new Checkout sessions;
+turning off only the monthly switch keeps one-time donations available. Webhooks remain active so
+existing recurring payments, subscription changes, and refunds are still processed.
 The receipt page and PDF are available only when Stripe reports the donation as paid.
 Submitting a valid donation opens Stripe Checkout in a new tab, leaving the donation page open.
 Allow new tabs/popups for the site; blocked tabs and checkout failures show an error on the form.
@@ -142,7 +147,8 @@ Next.js environment determines the public confirmation and unsubscribe link orig
 
 ### Stripe webhook
 
-Configure Stripe to send these events to `/api/stripe/webhook`:
+Configure Stripe to send these events to the Convex HTTP endpoint at
+`https://<deployment>.convex.site/stripe/webhook`:
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
@@ -156,7 +162,7 @@ Configure Stripe to send these events to `/api/stripe/webhook`:
 For local testing with the Stripe CLI:
 
 ```bash
-stripe listen --forward-to localhost:3000/api/stripe/webhook
+stripe listen --forward-to https://<deployment>.convex.site/stripe/webhook
 ```
 
 Keep this listener running while testing local portal changes. Without a running listener or a
@@ -168,8 +174,9 @@ events update the original donation instead of deleting financial history.
 
 Subscription webhooks retrieve the latest Stripe subscription before synchronizing. A change to
 the recurring amount, price, quantity, status, purpose, or cancellation setting closes the previous
-`donationSubscription` version and inserts a new one, atomically updating the donor's current
-subscription. Unchanged states and repeated webhook deliveries do not add history rows; older
+`donationSubscription` version and inserts a new one. History is tracked per Stripe subscription,
+so one donor can have multiple recurring gifts without one replacing another. Unchanged states and
+repeated webhook deliveries do not add history rows; older
 events cannot overwrite newer recorded states. Only subscriptions with `source: donation-page`
 metadata are synchronized. A single monthly fixed-price item is supported, including its quantity.
 Unsupported donation prices fail the webhook explicitly so Stripe can retry after correction.

@@ -13,8 +13,12 @@ http.route({
   method: "POST",
 
   handler: httpAction(async (ctx, request) => {
-    console.log("🚀 ~ stripe:");
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+    const secretKey = process.env.STRIPE_SECRET_KEY;
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    if (!secretKey || !webhookSecret) {
+      console.error("Stripe webhook is not configured.");
+      return new Response("Webhook unavailable", { status: 503 });
+    }
 
     const signature = request.headers.get("stripe-signature");
 
@@ -25,15 +29,12 @@ http.route({
     }
 
     const payload = await request.text();
+    const stripe = new Stripe(secretKey);
 
     let event: Stripe.Event;
 
     try {
-      event = await stripe.webhooks.constructEventAsync(
-        payload,
-        signature,
-        process.env.STRIPE_WEBHOOK_SECRET!,
-      );
+      event = await stripe.webhooks.constructEventAsync(payload, signature, webhookSecret);
     } catch (err) {
       console.error("Stripe webhook signature verification failed", err);
       return new Response("Invalid signature", {

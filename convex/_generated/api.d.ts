@@ -1,4 +1,4 @@
-2/* eslint-disable */
+/* eslint-disable */
 /**
  * Generated `api` utility.
  *

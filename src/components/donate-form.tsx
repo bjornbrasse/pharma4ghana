@@ -44,11 +44,12 @@ type Selection = (typeof OPTIONS)[number]["amount"] | "custom" | null;
 interface DonateFormProps {
   locale: string;
   enabled: boolean;
+  monthlyEnabled: boolean;
 }
 
-export default function DonateForm({ locale, enabled }: DonateFormProps) {
+export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFormProps) {
   const t = useTranslations("donate");
-  const [frequency, setFrequency] = useState<Frequency>("monthly");
+  const [frequency, setFrequency] = useState<Frequency>(monthlyEnabled ? "monthly" : "once");
   const [selection, setSelection] = useState<Selection>(null);
   const [customAmount, setCustomAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -200,47 +201,49 @@ export default function DonateForm({ locale, enabled }: DonateFormProps) {
   return (
     <>
       <form onSubmit={handleSubmit} noValidate>
-        <div
-          className="relative grid grid-cols-2 gap-1 rounded-2xl border border-gray-200 bg-gray-50 p-1"
-          aria-label={t("frequency.label")}
-        >
-          <span
-            aria-hidden="true"
-            data-testid="donation-frequency-highlight"
-            className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.75rem)/2)] rounded-xl bg-ghana-green shadow-sm transition-transform duration-300 ease-in-out motion-reduce:transition-none"
-            style={{
-              transform:
-                frequency === "once" ? "translateX(calc(100% + 0.25rem))" : "translateX(0)",
-            }}
-          />
-          {(["monthly", "once"] as const).map((value) => {
-            const active = frequency === value;
-            const Icon = value === "monthly" ? CalendarDays : Heart;
+        {monthlyEnabled ? (
+          <div
+            className="relative grid grid-cols-2 gap-1 rounded-2xl border border-gray-200 bg-gray-50 p-1"
+            aria-label={t("frequency.label")}
+          >
+            <span
+              aria-hidden="true"
+              data-testid="donation-frequency-highlight"
+              className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.75rem)/2)] rounded-xl bg-ghana-green shadow-sm transition-transform duration-300 ease-in-out motion-reduce:transition-none"
+              style={{
+                transform:
+                  frequency === "once" ? "translateX(calc(100% + 0.25rem))" : "translateX(0)",
+              }}
+            />
+            {(["monthly", "once"] as const).map((value) => {
+              const active = frequency === value;
+              const Icon = value === "monthly" ? CalendarDays : Heart;
 
-            return (
-              <button
-                key={value}
-                type="button"
-                onClick={() => selectFrequency(value)}
-                className={[
-                  "relative flex items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-2 py-3 text-left transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghana-green motion-reduce:transition-none sm:gap-3 sm:px-4",
-                  active ? "text-white" : "cursor-pointer text-slate-600 hover:text-ghana-green",
-                ].join(" ")}
-                aria-pressed={active}
-              >
-                <Icon className="size-6 shrink-0" aria-hidden="true" />
-                <span>
-                  <span className="block text-sm font-bold">{t(`frequency.${value}.title`)}</span>
-                  <span
-                    className={`block text-xs transition-colors duration-300 motion-reduce:transition-none ${active ? "text-green-100" : "text-slate-500"}`}
-                  >
-                    {t(`frequency.${value}.subtitle`)}
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => selectFrequency(value)}
+                  className={[
+                    "relative flex items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-2 py-3 text-left transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ghana-green motion-reduce:transition-none sm:gap-3 sm:px-4",
+                    active ? "text-white" : "cursor-pointer text-slate-600 hover:text-ghana-green",
+                  ].join(" ")}
+                  aria-pressed={active}
+                >
+                  <Icon className="size-6 shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="block text-sm font-bold">{t(`frequency.${value}.title`)}</span>
+                    <span
+                      className={`block text-xs transition-colors duration-300 motion-reduce:transition-none ${active ? "text-green-100" : "text-slate-500"}`}
+                    >
+                      {t(`frequency.${value}.subtitle`)}
+                    </span>
                   </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
         <div className="px-1 pb-1 pt-5 sm:px-0">
           <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">

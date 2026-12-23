@@ -246,7 +246,7 @@ test("portal product changes override stale checkout metadata in contact subscri
   expect(getDonationPurposeForProduct("legacy_product", "student")).toBe("student");
 });
 
-test("versions monthly changes, cancellation and replacement without duplicate or stale rows", async () => {
+test("versions each monthly subscription without duplicate or stale rows", async () => {
   const t = convexTest(schema, modules);
   await seedCheckoutContact(t);
   const contactId = await t.mutation(internal.contactSubscription.syncSubscription, subscription);
@@ -310,13 +310,22 @@ test("versions monthly changes, cancellation and replacement without duplicate o
       .collect(),
   );
   expect(history).toHaveLength(5);
-  expect(history.filter((row) => row.validTo === undefined)).toHaveLength(1);
-  expect(history.find((row) => row.validTo === undefined)).toMatchObject({
-    contactId,
-    stripeSubscriptionId: "sub_replacement",
-    amount: 2500,
-    status: "active",
-  });
+  expect(history.filter((row) => row.validTo === undefined)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        contactId,
+        stripeSubscriptionId: "sub_monthly",
+        amount: 4000,
+        status: "canceled",
+      }),
+      expect.objectContaining({
+        contactId,
+        stripeSubscriptionId: "sub_replacement",
+        amount: 2500,
+        status: "active",
+      }),
+    ]),
+  );
 });
 
 test("invoice payments do not replace the recurring amount or subscription status", async () => {
@@ -333,13 +342,13 @@ test("invoice payments do not replace the recurring amount or subscription statu
     currency: "eur",
     paidAt: 2000,
   });
-  const [currentSubscription] = await t.run((ctx) =>
+  const currentSubscription = await t.run((ctx) =>
     ctx.db
       .query("donationSubscription")
-      .withIndex("by_contact_and_valid_to", (q) =>
-        q.eq("contactId", contactId).eq("validTo", undefined),
+      .withIndex("by_stripe_subscription_and_valid_to", (q) =>
+        q.eq("stripeSubscriptionId", subscription.stripeSubscriptionId).eq("validTo", undefined),
       )
-      .collect(),
+      .unique(),
   );
   const donation = await t.run((ctx) =>
     ctx.db

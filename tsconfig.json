@@ -41,7 +41,9 @@
     ".next-playwright/types/**/*.ts",
     ".next-playwright/dev/types/**/*.ts",
     ".next-playwright-production/types/**/*.ts",
-    ".next-playwright-production/dev/types/**/*.ts"
+    ".next-playwright-production/dev/types/**/*.ts",
+    ".next-playwright-monthly-disabled/types/**/*.ts",
+    ".next-playwright-monthly-disabled/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
