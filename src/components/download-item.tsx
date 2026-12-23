@@ -4,7 +4,7 @@ export function DownloadItem({ href, children }: { href?: string; children: Reac
   return (
     <a
       href={href}
-      // download
+      download
       className={
         "flex min-w-0 justify-between items-center gap-3 rounded-md border border-gray-200 bg-white px-4 py-2 font-normal text:xs md:text-lg text-gray-800 " +
         (href

@@ -24,10 +24,7 @@ export const donationProducts = [
 export type DonationPurpose = (typeof donationProducts)[number]["purpose"];
 
 type DonationOptions = {
-  [Product in (typeof donationProducts)[number] as Product["purpose"]]: Omit<
-    Product,
-    "purpose"
-  >;
+  [Product in (typeof donationProducts)[number] as Product["purpose"]]: Omit<Product, "purpose">;
 };
 
 export const donationOptions = Object.fromEntries(

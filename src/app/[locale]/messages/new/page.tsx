@@ -27,10 +27,7 @@ export default async function NewMessagePage({ params }: { params: Promise<{ loc
           <h1 className="text-3xl font-bold text-gray-900">{t("newTitle")}</h1>
           <p className="mt-2 text-gray-600">{t("newDescription")}</p>
         </header>
-        <MessageEditor
-          returnHref={`/${locale}/messages`}
-          authorName={user.name}
-        />
+        <MessageEditor returnHref={`/${locale}/messages`} authorName={user.name} />
       </div>
     </main>
   );

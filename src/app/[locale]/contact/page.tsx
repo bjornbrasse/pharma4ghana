@@ -14,11 +14,7 @@ export async function generateMetadata({
   return { title: t("title") };
 }
 
-export default async function ContactPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
 
@@ -29,9 +25,7 @@ export default async function ContactPage({
       {/* ── Hero ─────────────────────────────────────────────────── */}
       <section className="bg-ghana-green py-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl sm:text-5xl font-bold text-ghana-gold mb-6">
-            {t("hero.title")}
-          </h1>
+          <h1 className="text-4xl sm:text-5xl font-bold text-ghana-gold mb-6">{t("hero.title")}</h1>
           <p className="text-green-100 text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto">
             {t("hero.subtitle")}
           </p>
@@ -44,18 +38,14 @@ export default async function ContactPage({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
             {/* Form */}
             <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                {t("form.title")}
-              </h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">{t("form.title")}</h2>
               <ContactForm locale={locale} />
             </div>
 
             {/* Info panel */}
             <div className="space-y-6">
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                <h2 className="text-lg font-bold text-gray-900 mb-5">
-                  {t("info.title")}
-                </h2>
+                <h2 className="text-lg font-bold text-gray-900 mb-5">{t("info.title")}</h2>
 
                 <ul className="space-y-4 text-sm">
                   <li className="flex items-start gap-3">

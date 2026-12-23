@@ -198,14 +198,9 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               Downloads
             </h3>
             <div className="flex flex-col gap-3">
-              <DownloadItem
-              // href="/documents/Policy_Plan_Pharma4Ghana_2026-2029.docx"
-              >
-                {t("governance.documents.policyPlan")} - coming soon
+              <DownloadItem href="/documents/Beleidsplan Stichting Pharma4Ghana.pdf">
+                {`${t("governance.documents.policyPlan")} ${locale === "en" ? "(only in Dutch)" : ""}`}
               </DownloadItem>
-              {/* <DownloadItem href="/documents/Policy_Plan_Pharma4Ghana_2026-2029.docx">
-                {t("governance.documents.policyPlan")} - coming soon
-              </DownloadItem> */}
             </div>
           </div>
         </div>

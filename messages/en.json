@@ -474,12 +474,23 @@
     "contactUs": "Contact Us",
     "emailLabel": "Email",
     "emailAddress": "contact@pharma4ghana.com",
-    "RSIN": "12345678910",
+    "CoC": {
+      "label": "CoC",
+      "number": "42195695"
+    },
+    "RSIN": {
+      "number": "8701.31.448",
+      "description": "Dutch Tax Identification Number"
+    },
     "phoneLabel": "Phone",
     "phoneNumber": "+31 20 123 4567",
     "address": "Vught, The Netherlands",
     "followUs": "Follow Us",
     "copyright": "© 2026 Pharma4Ghana. All rights reserved.",
-    "nonprofit": "Registered Non-Profit Foundation — KvK 12345678"
+    "nonprofit": "Public Benefit Organisation (ANBI)",
+    "subscription": {
+      "loginHint": "Log in to manage your subscription",
+      "link": "Manage subscription"
+    }
   }
 }
