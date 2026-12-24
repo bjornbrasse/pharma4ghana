@@ -52,7 +52,10 @@ export default function ConvexMessagesList({ locale }: { locale: string }) {
               <div className="flex flex-col justify-center p-6 sm:p-8">
                 <p className="mb-3 text-sm font-medium text-ghana-green">
                   {t("publishedOn")}{" "}
-                  {formatConvexMessageDate(locale, message.publishedAt ?? message._creationTime)}
+                  {formatConvexMessageDate(
+                    locale,
+                    message.articleDate ?? message.publishedAt ?? message._creationTime,
+                  )}
                 </p>
                 <h2 className="text-2xl font-bold text-gray-900 transition-colors group-hover:text-ghana-green">
                   {localized.title || message.title}

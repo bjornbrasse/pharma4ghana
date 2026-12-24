@@ -41,13 +41,23 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
-## Stripe donations
-
-The app includes a localized donation flow at `/en/donate` and `/nl/donate` using Stripe Checkout.
-
 Netlify's build deploys Convex using `CONVEX_DEPLOY_KEY`. Configure a production deploy key
 for the Production context and a preview deploy key for Deploy Previews and other non-production
 contexts. A production key in a preview context would deploy that preview's backend to production.
+
+## Message date migration
+
+The message schema temporarily accepts both `publishedAt`/`createdAt` and `articleDate`.
+After deploying the compatible code to each Convex deployment, back up its data and run
+`npx convex run migrations:migrateMessageDates` against the intended deployment. Check the
+migration status and verify the message count and dates. For production, select the correct
+project and use `npx convex run migrations:migrateMessageDates --prod`. Once migration has
+completed in every deployment, a follow-up release can require `articleDate` and remove the
+legacy fields and compatibility code.
+
+## Stripe donations
+
+The app includes a localized donation flow at `/en/donate` and `/nl/donate` using Stripe Checkout.
 
 Copy the environment template before testing payments:
 

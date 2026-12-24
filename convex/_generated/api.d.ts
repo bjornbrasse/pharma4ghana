@@ -24,6 +24,7 @@ import type * as lib_email_p4g_email from "../lib/email/p4g_email.js";
 import type * as lib_emails from "../lib/emails.js";
 import type * as lib_stripe from "../lib/stripe.js";
 import type * as message from "../message.js";
+import type * as migrations from "../migrations.js";
 import type * as model from "../model.js";
 import type * as newsletterSubscriber from "../newsletterSubscriber.js";
 import type * as newsletterSubscription from "../newsletterSubscription.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   "lib/emails": typeof lib_emails;
   "lib/stripe": typeof lib_stripe;
   message: typeof message;
+  migrations: typeof migrations;
   model: typeof model;
   newsletterSubscriber: typeof newsletterSubscriber;
   newsletterSubscription: typeof newsletterSubscription;
@@ -92,4 +94,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
+  migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
 };

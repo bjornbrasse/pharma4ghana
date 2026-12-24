@@ -28,11 +28,35 @@ export const list = query({
   args: {},
   returns: v.array(messageWithImage),
   handler: async (ctx) => {
-    const messages = await ctx.db
-      .query("message")
-      .withIndex("by_updated_at")
-      .order("desc")
-      .take(50);
+    const [current, legacy, undated] = await Promise.all([
+      ctx.db
+        .query("message")
+        .withIndex("by_article_date_and_published_at", (q) => q.gt("articleDate", undefined))
+        .order("desc")
+        .take(50),
+      ctx.db
+        .query("message")
+        .withIndex("by_article_date_and_published_at", (q) =>
+          q.eq("articleDate", undefined).gt("publishedAt", undefined),
+        )
+        .order("desc")
+        .take(50),
+      ctx.db
+        .query("message")
+        .withIndex("by_article_date_and_published_at", (q) =>
+          q.eq("articleDate", undefined).eq("publishedAt", undefined),
+        )
+        .order("desc")
+        .take(50),
+    ]);
+    const messages = [...current, ...legacy, ...undated]
+      .sort(
+        (a, b) =>
+          (b.articleDate ?? b.publishedAt ?? b._creationTime) -
+            (a.articleDate ?? a.publishedAt ?? a._creationTime) ||
+          b._creationTime - a._creationTime,
+      )
+      .slice(0, 50);
     return await Promise.all(
       messages.map(async (message) => {
         const urls = await getImageUrls(ctx, message.imageId);
@@ -67,7 +91,7 @@ export const create = mutation({
     contentNl: v.string(),
     contentEn: v.string(),
     imageId: v.id("image"),
-    publishedAt: v.optional(v.number()),
+    articleDate: v.optional(v.number()),
     imageClasses: v.string(),
     externalLinks: v.array(
       v.object({
@@ -91,18 +115,18 @@ export const create = mutation({
       contentNl: args.contentNl,
       contentEn: args.contentEn,
       imageId: args.imageId,
-      publishedAt: args.publishedAt ?? now,
+      articleDate: args.articleDate ?? now,
       ...(args.imageClasses ? { imageClasses: args.imageClasses } : {}),
       externalLinks: args.externalLinks,
       hashtags: args.hashtags,
-      createdAt: now,
       updatedAt: now,
+      updatedBy: user._id,
     });
 
-    if (args.publishedAt === undefined) {
+    if (args.articleDate === undefined) {
       const message = await ctx.db.get(messageId);
       if (!message) throw new ConvexError("Message not found after creation");
-      await ctx.db.patch(messageId, { publishedAt: message._creationTime });
+      await ctx.db.patch(messageId, { articleDate: message._creationTime });
     }
 
     return messageId;
@@ -115,6 +139,7 @@ export const update = mutation({
     title: v.string(),
     contentNl: v.string(),
     contentEn: v.string(),
+    articleDate: v.optional(v.number()),
     imageId: v.id("image"),
     imageClasses: v.string(),
     externalLinks: v.array(
@@ -141,11 +166,13 @@ export const update = mutation({
       title: args.title,
       contentNl: args.contentNl,
       contentEn: args.contentEn,
+      ...(args.articleDate === undefined ? {} : { articleDate: args.articleDate }),
       imageId: args.imageId,
       imageClasses: args.imageClasses,
       externalLinks: args.externalLinks,
       hashtags: args.hashtags,
       updatedAt: Date.now(),
+      updatedBy: user._id,
     });
     return null;
   },
