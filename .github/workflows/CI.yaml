@@ -24,10 +24,13 @@ jobs:
         run: npm ci
 
       - name: TypeScript
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
-      - name: Biome
-        run: npx biome check .
+      - name: Biome Format
+        run: npm run format
+
+      - name: Biome Check
+        run: npm run check
       
   test:
     name: Test
