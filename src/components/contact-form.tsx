@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  submitContactForm,
-  type ContactFormState,
-} from "@/app/[locale]/contact/actions";
+import { submitContactForm, type ContactFormState } from "@/app/[locale]/contact/actions";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
@@ -13,10 +10,7 @@ const initialState: ContactFormState = {
 
 export default function ContactForm({ locale }: { locale: string }) {
   const t = useTranslations("contact.form");
-  const [state, formAction, isPending] = useActionState(
-    submitContactForm,
-    initialState,
-  );
+  const [state, formAction, isPending] = useActionState(submitContactForm, initialState);
 
   if (state.status === "success") {
     return (
@@ -44,9 +38,7 @@ export default function ContactForm({ locale }: { locale: string }) {
       <input type="hidden" name="locale" value={locale} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            {t("name")}
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("name")}</label>
           <input
             type="text"
             name="name"
@@ -56,9 +48,7 @@ export default function ContactForm({ locale }: { locale: string }) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            {t("email")}
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("email")}</label>
           <input
             type="email"
             name="email"
@@ -70,9 +60,7 @@ export default function ContactForm({ locale }: { locale: string }) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          {t("subject")}
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("subject")}</label>
         <input
           type="text"
           name="subject"
@@ -83,9 +71,7 @@ export default function ContactForm({ locale }: { locale: string }) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          {t("message")}
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("message")}</label>
         <textarea
           name="message"
           required
@@ -95,9 +81,7 @@ export default function ContactForm({ locale }: { locale: string }) {
         />
       </div>
 
-      {state.status === "error" ? (
-        <p className="text-sm text-red-700">{t("error")}</p>
-      ) : null}
+      {state.status === "error" ? <p className="text-sm text-red-700">{t("error")}</p> : null}
 
       <button
         type="submit"

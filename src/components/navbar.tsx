@@ -181,7 +181,9 @@ export default function Navbar({ locale }: NavbarProps) {
                     onClick={handleLocaleSwitch}
                     className="flex w-full items-center gap-1.5 rounded-sm px-2 py-1.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-green-50 hover:text-ghana-green focus:bg-green-50 focus:text-ghana-green focus:outline-none"
                     aria-label={
-                      otherLocale === "nl" ? "Wijzig taal naar Nederlands" : "Change language to English"
+                      otherLocale === "nl"
+                        ? "Wijzig taal naar Nederlands"
+                        : "Change language to English"
                     }
                   >
                     <LanguageFlag locale={otherLocale} />

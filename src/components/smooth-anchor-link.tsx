@@ -6,11 +6,7 @@ interface SmoothAnchorLinkProps {
   children: React.ReactNode;
 }
 
-export default function SmoothAnchorLink({
-  targetId,
-  className,
-  children,
-}: SmoothAnchorLinkProps) {
+export default function SmoothAnchorLink({ targetId, className, children }: SmoothAnchorLinkProps) {
   function handleClick(event: React.MouseEvent<HTMLAnchorElement>) {
     const target = document.getElementById(targetId);
 
