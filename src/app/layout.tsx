@@ -9,7 +9,7 @@ const geistSans = Geist({
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html suppressHydrationWarning className={geistSans.variable}>
+    <html lang="en" suppressHydrationWarning className={geistSans.variable}>
       <body className="min-h-screen flex flex-col antialiased">
         <ConvexClientProvider>{children}</ConvexClientProvider>
       </body>

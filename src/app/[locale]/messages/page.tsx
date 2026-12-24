@@ -4,7 +4,8 @@ import { Plus } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import DonateCtaBanner from "@/components/donate-cta-banner";
 import { isAuthenticated } from "@/lib/auth-server";
-import { AppLocale, formatMessageDate, getLocalizedMessagePosts } from "@/lib/messages";
+import type { AppLocale } from "@/lib/messages";
+import { formatMessageDate, getLocalizedMessagePosts } from "@/lib/messages";
 import { Link } from "@/i18n/navigation";
 import { getAbsoluteSiteUrl } from "@/lib/site-url";
 
@@ -99,7 +100,7 @@ export default async function MessagesPage({ params }: { params: Promise<{ local
                       src={post.image}
                       alt={post.imageAlt}
                       fill
-                      className={"object-cover " + post.imageClasses}
+                      className={`object-cover ${post.imageClasses}`}
                       sizes="(max-width: 768px) 100vw, 220px"
                     />
                   </div>

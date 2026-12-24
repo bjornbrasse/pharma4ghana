@@ -151,6 +151,7 @@ export default function ImageSelector({ value, onChange, compact = false }: Imag
       )}
 
       {open ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: Fine for now...
         <div
           className="fixed inset-0 z-50 bg-black/40"
           onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)}

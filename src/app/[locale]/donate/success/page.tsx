@@ -47,7 +47,7 @@ export default async function DonateSuccessPage({
     notFound();
   }
 
-  let receipt;
+  let receipt: Awaited<ReturnType<typeof getDonationReceipt>>;
 
   try {
     receipt = await getDonationReceipt(sessionId, locale);

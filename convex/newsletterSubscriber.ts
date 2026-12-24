@@ -50,7 +50,7 @@ export const confirmSubscription = internalMutation({
       )
       .unique();
 
-    if (!subscriber || !subscriber.confirmationExpiresAt) {
+    if (!subscriber?.confirmationExpiresAt) {
       return "invalid";
     }
 

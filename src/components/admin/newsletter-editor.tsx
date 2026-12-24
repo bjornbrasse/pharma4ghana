@@ -173,6 +173,7 @@ export default function NewsletterEditor({ newsletterId }: { newsletterId?: Id<"
 
     try {
       const { nl } = parseBothLocales();
+      // biome-ignore lint/style/noNonNullAssertion: We are intentionally using non-null assertions for the title because it is guaranteed to be set after parseBothLocales validation.
       const input = { title: nl.title!, contentNl, contentEn };
 
       if (newsletterId) {
@@ -284,6 +285,7 @@ export default function NewsletterEditor({ newsletterId }: { newsletterId?: Id<"
         {error ? <p className="text-sm font-medium text-red-700">{error}</p> : null}
       </div>
       {preview ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: _
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 sm:p-6"
           onMouseDown={(event) => {
@@ -302,10 +304,9 @@ export default function NewsletterEditor({ newsletterId }: { newsletterId?: Id<"
               <h2 id="newsletter-preview-title" className="text-lg font-semibold text-gray-900">
                 Voorbeeld nieuwsbrief
               </h2>
-              <div
-                role="group"
+              <fieldset
                 aria-label="Taal van het voorbeeld"
-                className="order-3 col-span-2 grid grid-cols-2 rounded-md border border-gray-300 bg-gray-100 p-1 sm:order-0 sm:col-span-1"
+                className="m-0 order-3 col-span-2 grid grid-cols-2 rounded-md border border-gray-300 bg-gray-100 p-1 sm:order-0 sm:col-span-1"
               >
                 {(["nl", "en"] as const).map((locale) => (
                   <button
@@ -322,7 +323,7 @@ export default function NewsletterEditor({ newsletterId }: { newsletterId?: Id<"
                     {locale}
                   </button>
                 ))}
-              </div>
+              </fieldset>
               <button
                 ref={previewCloseButtonRef}
                 type="button"

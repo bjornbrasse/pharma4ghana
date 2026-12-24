@@ -487,10 +487,6 @@
     "address": "Vught, The Netherlands",
     "followUs": "Follow Us",
     "copyright": "© 2026 Pharma4Ghana. All rights reserved.",
-    "nonprofit": "Public Benefit Organisation (ANBI)",
-    "subscription": {
-      "loginHint": "Log in to manage your subscription",
-      "link": "Manage subscription"
-    }
+    "nonprofit": "Public Benefit Organisation (ANBI)"
   }
 }

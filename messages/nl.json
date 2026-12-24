@@ -466,7 +466,7 @@
     "subscription": {
       "title": "Abonnement beheren",
       "description": "Beheer uw maandelijkse donatie, wijzig uw betaalgegevens of zeg uw abonnement veilig op via Stripe.",
-      "link": "Abonnement beheren",
+      "link": "Beheer abonnement",
       "loginHint": "Log in met het e-mailadres dat u voor uw donatie heeft gebruikt."
     },
     "tagline": "De volgende generatie apothekers en zorgverleners in Ghana sterker maken.",
@@ -487,10 +487,6 @@
     "address": "Vught, Nederland",
     "followUs": "Volg ons",
     "copyright": "© 2026 Pharma4Ghana. Alle rechten voorbehouden.",
-    "nonprofit": "Algemeen Nut Beogende Instelling (ANBI)",
-    "subscription": {
-      "loginHint": "Log in om uw abonnement te beheren",
-      "link": "Beheer abonnement"
-    }
+    "nonprofit": "Algemeen Nut Beogende Instelling (ANBI)"
   }
 }

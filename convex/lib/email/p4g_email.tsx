@@ -2,7 +2,6 @@
 
 import { Body, Container, Head, Html, Img, Preview, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
-import React from "react";
 
 export const P4G_EMAIL_SITE_URL = "https://pharma4ghana.com";
 export const P4G_EMAIL_COLORS = {

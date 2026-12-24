@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 import { useLocale } from "next-intl";
-import { SubmitEvent, useRef, useState } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -35,6 +35,7 @@ export function NewsletterForm() {
     if (!window.turnstile || widgetId.current) return;
 
     widgetId.current = window.turnstile.render("#newsletter-turnstile", {
+      // biome-ignore lint/style/noNonNullAssertion: We are intentionally using non-null assertions for environment variables that are guaranteed to be set in the deployment environment.
       sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!,
       appearance: "interaction-only",
 

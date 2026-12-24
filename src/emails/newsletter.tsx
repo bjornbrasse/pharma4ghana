@@ -26,7 +26,7 @@ function absoluteUrl(value: string) {
 }
 
 function BlogPreview({ slug, locale }: { slug: string; locale: AppLocale }) {
-  let post;
+  let post: ReturnType<typeof getLocalizedMessagePost>;
 
   try {
     post = getLocalizedMessagePost(slug, locale);
@@ -161,7 +161,7 @@ export async function renderNewsletterEmail(props: Omit<NewsletterEmailProps, "u
   return { title, subject, previewText, html, text };
 }
 
-const { green, paleGreen, ink, muted } = P4G_EMAIL_COLORS;
+const { green, ink, muted } = P4G_EMAIL_COLORS;
 const headingOne = { margin: "0 0 22px", color: ink, fontSize: "28px", lineHeight: "35px" };
 const headingTwo = { margin: "30px 0 14px", color: green, fontSize: "22px", lineHeight: "29px" };
 const headingThree = { margin: "24px 0 10px", color: ink, fontSize: "18px", lineHeight: "25px" };

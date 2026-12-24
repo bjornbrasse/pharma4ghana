@@ -121,7 +121,7 @@ export default function Navbar({ locale }: NavbarProps) {
               const isActive =
                 link.href === "/"
                   ? pathname === "/"
-                  : pathname === link.href || pathname.startsWith(link.href + "/");
+                  : pathname === link.href || pathname.startsWith(`${link.href}/`);
               return (
                 <Link
                   key={link.href}
@@ -203,12 +203,14 @@ export default function Navbar({ locale }: NavbarProps) {
 
             {/* Hamburger (mobile) */}
             <button
+              type="button"
               className="md:hidden p-2 rounded-md text-gray-600 hover:bg-gray-100"
               onClick={() => setMenuOpen((o) => !o)}
               aria-label="Toggle menu"
               aria-expanded={menuOpen}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <title>menu toggle</title>
                 {menuOpen ? (
                   <path
                     strokeLinecap="round"
@@ -236,7 +238,7 @@ export default function Navbar({ locale }: NavbarProps) {
               const isActive =
                 link.href === "/"
                   ? pathname === "/"
-                  : pathname === link.href || pathname.startsWith(link.href + "/");
+                  : pathname === link.href || pathname.startsWith(`${link.href}/`);
               return (
                 <Link
                   key={link.href}

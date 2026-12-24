@@ -2,7 +2,6 @@
 
 import { Button, Column, Heading, Hr, Row, Section, Text } from "@react-email/components";
 import { render } from "@react-email/render";
-import React from "react";
 import { P4G_EMAIL_COLORS, P4G_EMAIL_SITE_URL, P4gEmail } from "./p4g_email.js";
 
 type DonationReceiptEmailProps = {

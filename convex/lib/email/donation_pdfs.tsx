@@ -10,7 +10,7 @@ import {
   View,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import React from "react";
+import type React from "react";
 
 export type DonationPdfLocale = "en" | "nl";
 export type DonationPdfFrequency = "monthly" | "once";
@@ -337,6 +337,8 @@ export function renderSuccessPageDonationPdf(
         <View style={successStyles.receipt}>
           <View style={successStyles.header}>
             <View style={successStyles.identity}>
+              {/* Image from PDF-rendered content, not a standard HTML image */}
+              {/* eslint-disable-next-line jsx-a11y/alt-text */}
               <Image src="https://pharma4ghana.com/images/logo.png" style={successStyles.logo} />
               <View>
                 <Text style={successStyles.receiptTitle}>
@@ -577,7 +579,13 @@ export function renderAnnualDonationOverviewPdf(input: AnnualDonationPdfInput): 
           <Text style={styles.tableAmount}>{dutch ? "Bedrag" : "Amount"}</Text>
         </View>
         {input.donations.map((donation, index) => (
-          <View style={styles.tableRow} key={`${donation.paidAt}-${index}`}>
+          <View
+            style={styles.tableRow}
+            key={`${donation.paidAt}-${
+              // biome-ignore lint/suspicious/noArrayIndexKey: _
+              index
+            }`}
+          >
             <Text style={styles.tableDate}>{formatDate(donation.paidAt, input.locale)}</Text>
             <Text style={styles.tableAmount}>
               {formatAmount(donation.amount, donation.currency, input.locale)}

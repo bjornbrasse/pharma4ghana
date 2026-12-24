@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { prepareDonationCheckout, subscribeToNewsletter } from "@/lib/convex-server";
 import { donationOptions } from "@/lib/donation-options";
 import { donationCheckoutSchema } from "@/lib/donation-schema";

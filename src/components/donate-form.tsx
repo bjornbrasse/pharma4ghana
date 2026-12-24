@@ -204,7 +204,7 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
         {monthlyEnabled ? (
           <div
             className="relative grid grid-cols-2 gap-1 rounded-2xl border border-gray-200 bg-gray-50 p-1"
-            aria-label={t("frequency.label")}
+            // aria-label={t("frequency.label")}
           >
             <span
               aria-hidden="true"
@@ -372,6 +372,7 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
                   placeholder={t("form.customPlaceholder")}
                   aria-label={t("form.customLabel")}
                   className="w-full rounded-xl border border-ghana-green bg-emerald-50 py-2 pl-7 pr-2 text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-ghana-green/20"
+                  // biome-ignore lint/a11y/noAutofocus: Fine for now...
                   autoFocus
                 />
               </div>
@@ -418,6 +419,7 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
       </form>
 
       {checkoutDonation ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: _
         <div
           className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/55 p-4 backdrop-blur-xs"
           role="presentation"

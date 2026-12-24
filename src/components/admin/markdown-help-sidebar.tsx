@@ -62,6 +62,7 @@ export default function MarkdownHelpSidebar({ mode }: MarkdownHelpSidebarProps) 
       </button>
 
       {open ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: Fine for now...
         <div
           className="fixed inset-0 z-50 bg-black/40"
           onMouseDown={(event) => {

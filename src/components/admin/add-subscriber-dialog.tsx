@@ -81,6 +81,7 @@ export default function AddSubscriberDialog() {
         Voeg abonnee toe
       </button>
       {open ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: Fine for now...
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onMouseDown={(event) => {

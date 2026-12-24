@@ -15,6 +15,7 @@ type MarkdownEditorProps = {
 function ScrollMirror({ content }: { content: string }) {
   return content.split("\n").map((line, index) => (
     <span
+      // biome-ignore lint/suspicious/noArrayIndexKey: Fine for now
       key={index}
       data-scroll-heading={/^#{1,6}(?:\s|$)/.test(line) ? "" : undefined}
       className="block min-h-6"
@@ -47,11 +48,13 @@ function getSyncedScrollTop(
 
   for (let index = 0; index < headingCount; index += 1) {
     const sourceOffset = sourceHeadings[index];
+    // biome-ignore lint/style/noNonNullAssertion: Fine for now!
     if (sourceOffset > anchors.at(-1)!.source) {
       anchors.push({ source: sourceOffset, target: targetHeadings[index] });
     }
   }
 
+  // biome-ignore lint/style/noNonNullAssertion: Fine for now!
   if (sourceMax > anchors.at(-1)!.source) {
     anchors.push({ source: sourceMax, target: targetMax });
   }

@@ -56,6 +56,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                         stroke="currentColor"
                         viewBox="0 0 24 24"
                       >
+                        <title>star of Ghana</title>
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -100,6 +101,8 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                   <li className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg bg-ghana-green/10 flex items-center justify-center shrink-0 mt-0.5">
                       <svg
+                        aria-hidden="true"
+                        focusable="false"
                         className="w-4 h-4 text-ghana-green"
                         fill="none"
                         stroke="currentColor"

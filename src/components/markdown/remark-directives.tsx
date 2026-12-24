@@ -9,7 +9,8 @@ export function remarkDirectives() {
         return;
       }
 
-      const data = node.data ?? (node.data = {});
+      node.data ??= {};
+      const data = node.data;
       data.hName = "mark";
     });
 
@@ -18,7 +19,8 @@ export function remarkDirectives() {
         const imageId = node.children[0]?.type === "text" ? node.children[0].value : undefined;
         if (!imageId) return;
 
-        const data = node.data ?? (node.data = {});
+        node.data ??= {};
+        const data = node.data;
         data.hName = "div";
         data.hProperties = {
           ...data.hProperties,
@@ -32,7 +34,8 @@ export function remarkDirectives() {
         return;
       }
 
-      const data = node.data ?? (node.data = {});
+      node.data ??= {};
+      const data = node.data;
       data.hName = "div";
       data.hProperties = {
         ...data.hProperties,
@@ -42,7 +45,8 @@ export function remarkDirectives() {
     });
 
     visit(tree, "containerDirective", (node) => {
-      const data = node.data ?? (node.data = {});
+      node.data ??= {};
+      const data = node.data;
 
       data.hName = "div";
       data.hProperties = {

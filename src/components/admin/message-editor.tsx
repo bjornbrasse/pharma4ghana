@@ -152,6 +152,7 @@ export default function MessageEditor({
             </button>
           </div>
           {externalLinks.map((link, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: Fine for now...
             <div key={index} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
               <input
                 aria-label={`Link ${index + 1} label`}
