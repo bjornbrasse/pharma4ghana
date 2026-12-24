@@ -5,6 +5,11 @@ on:
     branches:
       - main
 
+env:
+  NEXT_PUBLIC_CONVEX_URL: ${{ secrets.NEXT_PUBLIC_CONVEX_URL || 'https://playwright.convex.cloud' }}
+  NEXT_PUBLIC_CONVEX_SITE_URL: ${{ secrets.NEXT_PUBLIC_CONVEX_SITE_URL || 'https://playwright.convex.site' }}
+  CONVEX_SYNC_SECRET: ${{ secrets.CONVEX_SYNC_SECRET || 'playwright-sync-secret' }}
+
 jobs:
   validate:
     name: Validate this
