@@ -5,7 +5,7 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
-  "files": {
+  "formatter": {
     "includes": [
       "**",
       "!**/convex/_generated/**",
@@ -15,16 +15,14 @@
       "!**/.netlify/**",
       "!**/node_modules/**",
       "!**/next-env.d.ts"
-    ]
-  },
-  "formatter": {
+    ],
     "enabled": true,
     "indentStyle": "space",
     "indentWidth": 2,
     "lineWidth": 100
   },
   "linter": {
-    "enabled": false
+    "enabled": true
   },
   "assist": {
     "enabled": false

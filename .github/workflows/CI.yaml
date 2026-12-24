@@ -26,11 +26,8 @@ jobs:
       - name: TypeScript
         run: npm run typecheck
 
-      - name: Biome Format
-        run: npm run format
-
-      - name: Biome Check
-        run: npm run check
+      - name: Biome Lint
+        run: npm run lint
       
   test:
     name: Test
