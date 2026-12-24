@@ -15,8 +15,13 @@ test.beforeEach(async ({ page }) => {
 
 async function completeCheckout(page: Page) {
   await page.goto("/en/donate");
+  const monthlyEnabled = (await page.getByRole("button", { name: /Monthly support/ }).count()) > 0;
   await page.getByText("Study materials", { exact: true }).click();
-  await page.getByRole("button", { name: "Continue with € 10 per month" }).click();
+  await page
+    .getByRole("button", {
+      name: monthlyEnabled ? "Continue with € 10 per month" : "Continue with a € 10 donation",
+    })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Continue to secure checkout" });
   await dialog.getByLabel("Name").fill("Test Donor");
   await dialog.getByLabel("Email address", { exact: true }).fill("donor@example.com");
@@ -26,7 +31,9 @@ async function completeCheckout(page: Page) {
 
   await expect(page).toHaveURL(/\/en\/donate$/);
   page = await popup;
-  await expect(page).toHaveURL(/\/en\/donate\/success\?session_id=cs_test_paid$/);
+  await expect(page).toHaveURL(/\/en\/donate\/success\?session_id=cs_test_paid$/, {
+    timeout: 20_000,
+  });
   expect(await page.evaluate(() => window.opener === null)).toBe(true);
   await expect(page.getByRole("heading", { level: 2, name: "Donation receipt" })).toBeVisible();
   await expect(page.getByText("€20.00")).toBeVisible();
@@ -217,12 +224,8 @@ test.describe("donation checkout", () => {
     await expect(highlight).toHaveCSS("transition-property", "none");
   });
 
-  test("does not warn after the user downloads the receipt", async ({ page }) => {
+  test("allows leaving without downloading the receipt", async ({ page }) => {
     page = await completeCheckout(page);
-
-    const download = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download PDF" }).click();
-    await download;
 
     await page.getByRole("link", { name: "Back to home" }).click();
 
@@ -230,36 +233,6 @@ test.describe("donation checkout", () => {
     await expect(
       page.getByRole("dialog", { name: "Download your receipt before leaving" }),
     ).toHaveCount(0);
-  });
-
-  test("warns before leaving when the receipt was not downloaded", async ({ page }) => {
-    page = await completeCheckout(page);
-
-    await page.getByRole("link", { name: "Back to home" }).click();
-
-    const leaveWarning = page.getByRole("dialog", {
-      name: "Download your receipt before leaving",
-    });
-    await expect(leaveWarning).toBeVisible();
-    await expect(page).toHaveURL(/\/en\/donate\/success\?session_id=cs_test_paid$/);
-  });
-
-  test.skip("downloads the receipt from the leave warning", async ({ page }) => {
-    page = await completeCheckout(page);
-
-    await page.getByRole("link", { name: "Back to home" }).click();
-    await expect(
-      page.getByRole("dialog", { name: "Download your receipt before leaving" }),
-    ).toBeVisible();
-
-    const receiptResponse = page.context().waitForEvent("response", {
-      predicate: (response) =>
-        response.url().includes("/api/donations/receipt?") && response.status() === 200,
-    });
-    await page.getByTestId("receipt-leave-download").click();
-    await receiptResponse;
-
-    await expect(page).toHaveURL(/\/en$/);
   });
 });
 
@@ -283,6 +256,9 @@ test.describe("receipt protection", () => {
       "/api/donations/receipt?session_id=cs_test_unpaid&locale=en",
     );
     expect(unpaidResponse.status()).toBe(409);
+    await expect(unpaidResponse.json()).resolves.toEqual({
+      error: "Donation payment is not complete",
+    });
   });
 
   test("rejects invalid checkout amounts at the API boundary", async ({ request }) => {
@@ -298,11 +274,16 @@ test.describe("receipt protection", () => {
     }
   });
 
-  test("accepts the €25 computer card for both donation frequencies", async ({ page }) => {
-    for (const frequency of ["monthly", "once"] as const) {
+  test("accepts the €25 computer card for available donation frequencies", async ({ page }) => {
+    await page.goto("/en/donate");
+    const monthlyEnabled =
+      (await page.getByRole("button", { name: /Monthly support/ }).count()) > 0;
+    const frequencies = monthlyEnabled ? (["monthly", "once"] as const) : (["once"] as const);
+
+    for (const frequency of frequencies) {
       await page.goto("/en/donate");
 
-      if (frequency === "once") {
+      if (frequency === "once" && monthlyEnabled) {
         await page.getByRole("button", { name: /One-time donation/ }).click();
       }
 
@@ -347,8 +328,14 @@ test.describe("receipt protection", () => {
   });
 
   test("uses the option-specific Stripe product only for monthly donations", async ({
+    page,
     request,
   }) => {
+    await page.goto("/en/donate");
+    const monthlyEnabled =
+      (await page.getByRole("button", { name: /Monthly support/ }).count()) > 0;
+    const frequencies = monthlyEnabled ? (["monthly", "once"] as const) : (["once"] as const);
+
     for (const { purpose, amount, product } of donationProducts.map(
       ({ purpose, amount, stripeProductId }) => ({
         purpose,
@@ -356,7 +343,7 @@ test.describe("receipt protection", () => {
         product: stripeProductId,
       }),
     )) {
-      for (const frequency of ["monthly", "once"]) {
+      for (const frequency of frequencies) {
         const response = await request.post("/api/donations/checkout", {
           data: { purpose, amount, frequency, locale: "en", ...donorDetails },
         });

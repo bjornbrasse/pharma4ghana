@@ -9,7 +9,7 @@ test("offers localized subscription management through Stripe in the footer", as
     },
     {
       locale: "nl",
-      label: "Abonnement beheren",
+      label: "Beheer abonnement",
       hint: "Log in met het e-mailadres dat u voor uw donatie heeft gebruikt.",
     },
   ]) {

@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 "use node";
 
 import {

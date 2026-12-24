@@ -58,6 +58,7 @@ export default async function Message2Page({
 }) {
   const { locale, messageId } = await params;
   const canEdit = await isAuthenticated();
+
   return (
     <ConvexMessagePost locale={locale} messageId={messageId as Id<"message">} canEdit={canEdit} />
   );
