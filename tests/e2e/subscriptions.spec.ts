@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { convexTest } from "convex-test";
+import { v } from "convex/values";
 import { api, internal } from "../../convex/_generated/api";
 import * as serverModule from "../../convex/_generated/server";
 import * as contactModule from "../../convex/contact";
@@ -14,11 +15,35 @@ import {
 import schema from "../../convex/schema";
 import { donationOptions, getDonationPurposeForProduct } from "../../src/lib/donation-options";
 
+const receiptEmails: string[] = [];
+const emailModule = {
+  sendDonationReceipt: serverModule.internalAction({
+    args: {
+      donationId: v.id("donation"),
+      email: v.string(),
+      name: v.optional(v.string()),
+      locale: v.union(v.literal("en"), v.literal("nl")),
+      frequency: v.union(v.literal("monthly"), v.literal("once")),
+      amount: v.number(),
+      currency: v.string(),
+      paidAt: v.number(),
+      paymentReference: v.string(),
+      subscriptionReference: v.optional(v.string()),
+    },
+    returns: v.null(),
+    handler: async (_ctx, args) => {
+      receiptEmails.push(args.paymentReference);
+      return null;
+    },
+  }),
+};
+
 const modules = {
   "../../convex/_generated/server.ts": async () => serverModule,
   "../../convex/contact.ts": async () => contactModule,
   "../../convex/contactSubscription.ts": async () => contactSubscriptionModule,
   "../../convex/donation.ts": async () => donationModule,
+  "../../convex/email.ts": async () => emailModule,
   "../../convex/newsletterSubscriber.ts": async () => newsletterSubscriberModule,
 };
 const subscription = {
@@ -364,6 +389,7 @@ test("invoice payments do not replace the recurring amount or subscription statu
 });
 
 test("a paid donation schedules exactly one receipt email", async () => {
+  receiptEmails.length = 0;
   const t = convexTest(schema, modules);
   const contactId = await seedCheckoutContact(t, "donor@example.com", true);
   const payment = {
@@ -402,6 +428,14 @@ test("a paid donation schedules exactly one receipt email", async () => {
     frequency: payment.frequency,
     paymentReference: payment.stripePaymentIntentId,
   });
+  await expect
+    .poll(() => receiptEmails.filter((reference) => reference === "pi_receipt"))
+    .toEqual(["pi_receipt"]);
+  await t.finishInProgressScheduledFunctions();
+  const finishedFunctions = await t.run((ctx) =>
+    ctx.db.system.query("_scheduled_functions").collect(),
+  );
+  expect(finishedFunctions[0]?.state).toEqual({ kind: "success" });
 });
 
 test("a paid webhook cannot create a contact that skipped checkout", async () => {

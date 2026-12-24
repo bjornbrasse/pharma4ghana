@@ -237,6 +237,69 @@ test.describe("donation checkout", () => {
 });
 
 test.describe("receipt protection", () => {
+  test("Convex fixture rejects invalid credentials and unknown functions", async ({ request }) => {
+    for (const [path, syncSecret] of [
+      ["contact:prepareDonationCheckout", "incorrect"],
+      ["contact:unknownFunction", "playwright-convex-sync-secret"],
+    ]) {
+      const response = await request.post("http://127.0.0.1:4200/api/mutation", {
+        data: {
+          path,
+          format: "convex_encoded_json",
+          args: [
+            {
+              syncSecret,
+              email: "fixture-check@example.com",
+              name: "Test Donor",
+              locale: "en",
+              newsletterOptIn: false,
+            },
+          ],
+        },
+      });
+      expect(response.status()).toBe(400);
+    }
+  });
+
+  test("prepares the donor and requests newsletter confirmation through Convex", async ({
+    request,
+  }, testInfo) => {
+    for (const newsletterOptIn of [true, false]) {
+      const email = `checkout-${newsletterOptIn}-${testInfo.repeatEachIndex}-${testInfo.retry}@example.com`;
+      const response = await request.post("/api/donations/checkout", {
+        data: {
+          amount: 25,
+          frequency: "once",
+          locale: "en",
+          purpose: "computer",
+          ...donorDetails,
+          donorEmail: email,
+          confirmEmail: email,
+          newsletterOptIn,
+        },
+      });
+      expect(response.status()).toBe(200);
+
+      const callsResponse = await request.get(`http://127.0.0.1:4200/calls?email=${email}`);
+      expect(callsResponse.status()).toBe(200);
+      const calls = await callsResponse.json();
+      expect(calls).toEqual([
+        {
+          path: "contact:prepareDonationCheckout",
+          args: { email, name: donorDetails.donorName, locale: "en", newsletterOptIn },
+        },
+        ...(newsletterOptIn
+          ? [
+              {
+                path: "newsletterSubscription:requestSubscription",
+                args: { email, locale: "en", siteUrl: expect.any(String) },
+              },
+            ]
+          : []),
+      ]);
+    }
+  });
+
   test("does not render a receipt for an unpaid session", async ({ page }) => {
     const response = await page.goto("/en/donate/success?session_id=cs_test_unpaid");
 

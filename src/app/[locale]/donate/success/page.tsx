@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import {
+  DonationReceiptError,
   formatDonationAmount,
   formatDonationDate,
   getDonationReceipt,
@@ -51,7 +52,9 @@ export default async function DonateSuccessPage({
   try {
     receipt = await getDonationReceipt(sessionId, locale);
   } catch (error) {
-    console.error("Unable to show donation receipt", error);
+    if (!(error instanceof DonationReceiptError && error.status >= 400 && error.status < 500)) {
+      console.error("Unable to show donation receipt", error);
+    }
     notFound();
   }
 

@@ -195,7 +195,10 @@ npx playwright test tests/e2e/subscriptions.spec.ts
 Use **Playwright** for the localized donation form, redirect, receipt page, webhook boundary, and PDF
 download. Use the Stripe CLI for signed webhook testing against Stripe test mode.
 
-The Playwright suites use an isolated Next.js output directory and a local Stripe API fixture:
+The Playwright development suite uses an isolated Next.js output directory and local Stripe and
+Convex HTTP fixtures. Checkout tests do not contact a real Convex deployment or send email.
+The development suite starts its own servers on ports 3100, 4100, and 4200 and fails if they
+are already in use. The subscription tests use `convex-test` with a test-only receipt email action.
 
 ```bash
 npm run test:e2e:dev
