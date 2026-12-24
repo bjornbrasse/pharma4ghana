@@ -39,6 +39,8 @@ export default defineConfig({
         NEXT_PUBLIC_DONATIONS_ENABLED: "true",
         NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED: "true",
         CONVEX_URL: `http://127.0.0.1:${convexPort}`,
+        NEXT_PUBLIC_CONVEX_URL: `http://127.0.0.1:${convexPort}`,
+        CONVEX_SYNC_SECRET: "playwright-convex-sync-secret",
         NEXT_DIST_DIR: ".next-playwright",
         STRIPE_SECRET_KEY: "sk_test_playwright",
         STRIPE_CUSTOMER_PORTAL_URL:
