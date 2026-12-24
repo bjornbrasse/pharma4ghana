@@ -1,2 +1,2 @@
 [build]
-  ignore = "exit 0"
+  command = "npx convex deploy --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --cmd 'npm run build'"
