@@ -61,6 +61,32 @@ const subscription = {
   quantity: 1,
 };
 
+test("Stripe actions load without a key and report missing configuration when called", async () => {
+  const previousSecret = process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
+
+  try {
+    const stripeModule: typeof import("../../convex/stripe") = require("../../convex/stripe");
+    const t = convexTest(schema, {
+      ...modules,
+      "../../convex/stripe.ts": async () => stripeModule,
+    });
+
+    await expect(
+      t.action(internal.stripe.syncCustomer, { customerId: "cus_test" }),
+    ).rejects.toThrow("Missing STRIPE_SECRET_KEY in the Convex deployment.");
+    await expect(
+      t.action(internal.stripe.processCheckout, { sessionId: "cs_test" }),
+    ).rejects.toThrow("Missing STRIPE_SECRET_KEY in the Convex deployment.");
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_SECRET_KEY;
+    } else {
+      process.env.STRIPE_SECRET_KEY = previousSecret;
+    }
+  }
+});
+
 async function seedCheckoutContact(
   t: ReturnType<typeof convexTest>,
   email = subscription.email,

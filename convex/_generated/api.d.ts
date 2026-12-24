@@ -22,6 +22,7 @@ import type * as lib_email_donation_pdfs from "../lib/email/donation_pdfs.js";
 import type * as lib_email_donation_receipt_email from "../lib/email/donation_receipt_email.js";
 import type * as lib_email_p4g_email from "../lib/email/p4g_email.js";
 import type * as lib_emails from "../lib/emails.js";
+import type * as lib_stripe from "../lib/stripe.js";
 import type * as message from "../message.js";
 import type * as model from "../model.js";
 import type * as newsletterSubscriber from "../newsletterSubscriber.js";
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   "lib/email/donation_receipt_email": typeof lib_email_donation_receipt_email;
   "lib/email/p4g_email": typeof lib_email_p4g_email;
   "lib/emails": typeof lib_emails;
+  "lib/stripe": typeof lib_stripe;
   message: typeof message;
   model: typeof model;
   newsletterSubscriber: typeof newsletterSubscriber;

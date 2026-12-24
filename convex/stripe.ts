@@ -1,11 +1,8 @@
 "use node";
 
-import Stripe from "stripe";
 import { internalAction } from "./_generated/server";
 import { v } from "convex/values";
-
-// biome-ignore lint/style/noNonNullAssertion: We are confident STRIPE_SECRET_KEY will be defined at runtime
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+import { getStripeClient } from "./lib/stripe";
 
 export const syncCustomer = internalAction({
   args: {
@@ -14,7 +11,7 @@ export const syncCustomer = internalAction({
 
   handler: async (_, { customerId }) => {
     // External Stripe API call
-    const customer = await stripe.customers.retrieve(customerId, {
+    const customer = await getStripeClient().customers.retrieve(customerId, {
       // expand: ["customer", "subscription"],
     });
 
@@ -33,7 +30,7 @@ export const processCheckout = internalAction({
 
   handler: async (_, { sessionId }) => {
     // External Stripe API call
-    const session = await stripe.checkout.sessions.retrieve(sessionId, {
+    const session = await getStripeClient().checkout.sessions.retrieve(sessionId, {
       expand: ["customer", "subscription"],
     });
 

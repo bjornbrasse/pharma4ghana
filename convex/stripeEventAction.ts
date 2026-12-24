@@ -1,10 +1,11 @@
 "use node";
 
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { v } from "convex/values";
 import { getDonationPurposeForProduct } from "../src/lib/donation-options";
 import { internal } from "./_generated/api";
 import { internalAction, type ActionCtx } from "./_generated/server";
+import { getStripeClient } from "./lib/stripe";
 
 function getId(value: { id: string } | string | null) {
   return typeof value === "string" ? value : value?.id;
@@ -26,16 +27,6 @@ function getAddress(address: Stripe.Address | null | undefined) {
     ...(address.postal_code ? { postalCode: address.postal_code } : {}),
     ...(address.country ? { country: address.country } : {}),
   };
-}
-
-function getStripeClient() {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-
-  if (!secretKey) {
-    throw new Error("Missing STRIPE_SECRET_KEY in the Convex deployment.");
-  }
-
-  return new Stripe(secretKey);
 }
 
 async function getCustomer(stripeCustomerId: string) {

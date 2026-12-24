@@ -63,6 +63,11 @@ NEXT_PUBLIC_DONATIONS_ENABLED=false
 NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED=false
 ```
 
+Set `STRIPE_SECRET_KEY` separately in both Netlify and the target Convex deployment.
+Set `STRIPE_WEBHOOK_SECRET` in that Convex deployment as well. Convex does not inherit
+Netlify's environment variables. Use test-mode keys for development or preview deployments
+and live-mode keys for production.
+
 Set `NEXT_PUBLIC_DONATIONS_ENABLED=true` only when the Stripe and receipt configuration is ready.
 Set `NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED=true` only when recurring Stripe Checkout is ready.
 Both switches are strict opt-ins. Turning off the global switch blocks all new Checkout sessions;
