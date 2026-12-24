@@ -7,7 +7,7 @@ on:
 
 jobs:
   validate:
-    name: Validate
+    name: Validate this
     runs-on: ubuntu-latest
 
     steps:
@@ -24,10 +24,10 @@ jobs:
         run: npm ci
 
       - name: TypeScript
-        run: npm run typecheck
+        run: tsc --noEmit
 
-      - name: Biome Lint
-        run: npm run lint
+      - name: Biome Lint 2
+        run: npx biome lint .
       
   test:
     name: Test
