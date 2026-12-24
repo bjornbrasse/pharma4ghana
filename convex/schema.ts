@@ -132,12 +132,15 @@ const schema = defineSchema({
     imageId: v.optional(v.id("image")),
     image: v.optional(v.string()),
     imageClasses: v.optional(v.string()),
-    publishedAt: v.number(),
-    createdAt: v.number(),
+    articleDate: v.optional(v.number()),
+    publishedAt: v.optional(v.number()),
+    createdAt: v.optional(v.number()),
     updatedAt: v.number(),
+    updatedBy: v.optional(v.string()),
   })
     .index("by_author_and_updated_at", ["authorId", "updatedAt"])
-    .index("by_updated_at", ["updatedAt"]),
+    .index("by_updated_at", ["updatedAt"])
+    .index("by_article_date_and_published_at", ["articleDate", "publishedAt"]),
 
   stripeEvents: defineTable({
     eventId: v.string(),
