@@ -23,6 +23,12 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 180_000,
     env: {
+      NEXT_PUBLIC_CONVEX_URL:
+        process.env.NEXT_PUBLIC_CONVEX_URL ?? "https://playwright.convex.cloud",
+      NEXT_PUBLIC_CONVEX_SITE_URL:
+        process.env.NEXT_PUBLIC_CONVEX_SITE_URL ?? "https://playwright.convex.site",
+      CONVEX_SYNC_SECRET:
+        process.env.CONVEX_SYNC_SECRET ?? "playwright-sync-secret",
       NEXT_DIST_DIR: ".next-playwright-production",
       NEXT_PUBLIC_DONATIONS_ENABLED: "false",
     },

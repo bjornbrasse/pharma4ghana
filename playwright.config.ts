@@ -29,6 +29,12 @@ export default defineConfig({
       url: `http://127.0.0.1:${appPort}/en/donate`,
       reuseExistingServer: !process.env.CI,
       env: {
+        NEXT_PUBLIC_CONVEX_URL:
+          process.env.NEXT_PUBLIC_CONVEX_URL ?? "https://playwright.convex.cloud",
+        NEXT_PUBLIC_CONVEX_SITE_URL:
+          process.env.NEXT_PUBLIC_CONVEX_SITE_URL ?? "https://playwright.convex.site",
+        CONVEX_SYNC_SECRET:
+          process.env.CONVEX_SYNC_SECRET ?? "playwright-sync-secret",
         NEXT_PUBLIC_DONATIONS_ENABLED: "true",
         NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED: "true",
         NEXT_DIST_DIR: ".next-playwright",
