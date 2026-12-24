@@ -45,6 +45,10 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 The app includes a localized donation flow at `/en/donate` and `/nl/donate` using Stripe Checkout.
 
+Netlify's build deploys Convex using `CONVEX_DEPLOY_KEY`. Configure a production deploy key
+for the Production context and a preview deploy key for Deploy Previews and other non-production
+contexts. A production key in a preview context would deploy that preview's backend to production.
+
 Copy the environment template before testing payments:
 
 ```bash
