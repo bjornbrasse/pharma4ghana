@@ -20,9 +20,7 @@ export default function DonateCtaBanner({
             <HeartHandshakeIcon className="h-6 w-6" />
           </div>
           <h2 className="text-2xl font-bold sm:text-3xl">{title}</h2>
-          <p className="mt-3 text-sm leading-relaxed text-green-100 sm:text-base">
-            {body}
-          </p>
+          <p className="mt-3 text-sm leading-relaxed text-green-100 sm:text-base">{body}</p>
         </div>
 
         <DonationNoticeButton
