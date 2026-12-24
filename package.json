@@ -16,7 +16,6 @@
     "format": "biome format --write .",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
-    "typecheck": "tsc --noEmit",
     "test:e2e": "npm run test:e2e:dev && npm run test:e2e:monthly-disabled && npm run test:e2e:production",
     "test:e2e:dev": "playwright test --config playwright.config.ts",
     "test:e2e:monthly-disabled": "playwright test --config playwright.monthly-disabled.config.ts",
