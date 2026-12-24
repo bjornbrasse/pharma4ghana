@@ -37,5 +37,5 @@
     ".next-playwright-monthly-disabled/types/**/*.ts",
     ".next-playwright-monthly-disabled/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", ".next-playwright", ".next-playwright-production", ".next-playwright-monthly-disabled"]
 }

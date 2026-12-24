@@ -1,54 +1,52 @@
 {
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
-  "files": {
-    "includes": [
-      "**",
-      "!**/convex/_generated/*",
-      "!**/convex/betterAuth/_generated/*",
-      "!**/.next/*",
-      "!**/.next-*/*",
-      "!**/.netlify/*",
-      "!**/node_modules/*",
-      "!**/next-env.d.ts"
-    ]
-  },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 100
-  },
-  "linter": {
-    "includes": [
-      "**",
-      "!**/convex/_generated/*",
-      "!**/convex/betterAuth/_generated/*",
-      "!**/.next/*",
-      "!**/.next-*/*",
-      "!**/.netlify/*",
-      "!**/node_modules/*",
-      "!**/next-env.d.ts",
-      "!**/tests/e2e/*",
-    ],
-    "enabled": true
-  },
-  "assist": {
-    "enabled": false
-  },
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "double",
-      "semicolons": "always"
-    }
-  },
-  "css": {
-    "parser": {
-      "tailwindDirectives": true
-    }
-  }
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"formatter": {
+		"includes": [
+			"**",
+			"!**/convex/_generated/**",
+			"!**/convex/betterAuth/_generated/**",
+			"!**/.next/**",
+			"!**/.next-*/**",
+			"!**/.netlify/**",
+			"!**/node_modules/**",
+			"!**/next-env.d.ts"
+		],
+		"enabled": true,
+		"indentStyle": "space",
+		"indentWidth": 2,
+		"lineWidth": 100
+	},
+	"linter": {
+		"includes": [
+			"**",
+			"!**/convex/_generated/*",
+			"!**/convex/betterAuth/_generated/*",
+			"!**/.next/*",
+			"!**/.next-*/*",
+			"!**/.netlify/*",
+			"!**/node_modules/*",
+			"!**/next-env.d.ts",
+			"!**/tests/e2e/*"
+		],
+		"enabled": true
+	},
+	"assist": {
+		"enabled": false
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double",
+			"semicolons": "always"
+		}
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	}
 }
