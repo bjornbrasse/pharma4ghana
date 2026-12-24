@@ -28,7 +28,7 @@ export const list = query({
   args: {},
   returns: v.array(messageWithImage),
   handler: async (ctx) => {
-    const [current, legacy] = await Promise.all([
+    const [current, legacy, undated] = await Promise.all([
       ctx.db
         .query("message")
         .withIndex("by_article_date_and_published_at", (q) => q.gt("articleDate", undefined))
@@ -36,11 +36,20 @@ export const list = query({
         .take(50),
       ctx.db
         .query("message")
-        .withIndex("by_article_date_and_published_at", (q) => q.eq("articleDate", undefined))
+        .withIndex("by_article_date_and_published_at", (q) =>
+          q.eq("articleDate", undefined).gt("publishedAt", undefined),
+        )
+        .order("desc")
+        .take(50),
+      ctx.db
+        .query("message")
+        .withIndex("by_article_date_and_published_at", (q) =>
+          q.eq("articleDate", undefined).eq("publishedAt", undefined),
+        )
         .order("desc")
         .take(50),
     ]);
-    const messages = [...current, ...legacy]
+    const messages = [...current, ...legacy, ...undated]
       .sort(
         (a, b) =>
           (b.articleDate ?? b.publishedAt ?? b._creationTime) -
