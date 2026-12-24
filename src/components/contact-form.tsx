@@ -39,13 +39,9 @@ export default function ContactForm({ locale }: { locale: string }) {
       <input type="hidden" name="locale" value={locale} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-<<<<<<< HEAD
           <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1.5">
             {t("name")}
           </label>
-=======
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("name")}</label>
->>>>>>> main
           <input
             type="text"
             id="name"
@@ -56,13 +52,9 @@ export default function ContactForm({ locale }: { locale: string }) {
           />
         </div>
         <div>
-<<<<<<< HEAD
           <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
             {t("email")}
           </label>
-=======
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("email")}</label>
->>>>>>> main
           <input
             id="email"
             type="email"
@@ -75,13 +67,9 @@ export default function ContactForm({ locale }: { locale: string }) {
       </div>
 
       <div>
-<<<<<<< HEAD
         <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-1.5">
           {t("subject")}
         </label>
-=======
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("subject")}</label>
->>>>>>> main
         <input
           id="subject"
           type="text"
@@ -93,13 +81,9 @@ export default function ContactForm({ locale }: { locale: string }) {
       </div>
 
       <div>
-<<<<<<< HEAD
         <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1.5">
           {t("message")}
         </label>
-=======
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("message")}</label>
->>>>>>> main
         <textarea
           id="message"
           name="message"
