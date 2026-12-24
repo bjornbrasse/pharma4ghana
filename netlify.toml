@@ -1,5 +1,2 @@
 [build]
   command = "npx convex deploy --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --cmd 'npm run build'"
-
-[context.production]
-  command = "npx convex deploy --prod --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --cmd 'npm run build'"
