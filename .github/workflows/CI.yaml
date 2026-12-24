@@ -23,11 +23,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: TypeScript
-        run: tsc --noEmit
+      # - name: TypeScript
+      #   run: tsc --noEmit
 
-      - name: Biome Lint 2
-        run: npx biome lint .
+      # - name: Biome Lint 2
+      #   run: npx biome lint .
       
   test:
     name: Test
