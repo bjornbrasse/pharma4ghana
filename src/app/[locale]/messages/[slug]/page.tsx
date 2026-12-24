@@ -13,7 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { getAbsoluteSiteUrl } from "@/lib/site-url";
 import { Markdown } from "@/components/markdown";
 import {
-  AppLocale,
+  type AppLocale,
   formatMessageDate,
   getLinkedInHashtagUrl,
   getLocalizedMessagePost,

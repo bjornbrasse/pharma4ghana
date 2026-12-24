@@ -16,6 +16,12 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+`npm run dev` starts Convex development and the Next.js development server together.
+Convex prepares its deployment and generated types before starting Next.js, then watches for
+backend changes while Next.js runs. Use `npm run dev:next` to start only Next.js, or
+`npm run convex:dev` to start only Convex. The Playwright development suite uses `dev:next`
+so it does not start a Convex watcher.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
@@ -45,29 +51,159 @@ Copy the environment template before testing payments:
 cp .env.example .env.local
 ```
 
-Configure a Stripe test secret and one Stripe Price ID for every preset amount. Keep donations
-disabled until those values have been verified:
+Configure Stripe, Convex, and a shared server-to-Convex secret. Keep donations disabled until those
+values have been verified:
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
+STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
+NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
+CONVEX_SYNC_SECRET=generate_a_long_random_secret
 NEXT_PUBLIC_DONATIONS_ENABLED=false
+NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED=false
 ```
 
+Set `STRIPE_SECRET_KEY` separately in both Netlify and the target Convex deployment.
+Set `STRIPE_WEBHOOK_SECRET` in that Convex deployment as well. Convex does not inherit
+Netlify's environment variables. Use test-mode keys for development or preview deployments
+and live-mode keys for production.
+
 Set `NEXT_PUBLIC_DONATIONS_ENABLED=true` only when the Stripe and receipt configuration is ready.
-Successful Checkout Sessions are retrieved directly from Stripe, so this flow does not require a
-database. The receipt page and PDF are available only when Stripe reports the donation as paid.
+Set `NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED=true` only when recurring Stripe Checkout is ready.
+Both switches are strict opt-ins. Turning off the global switch blocks all new Checkout sessions;
+turning off only the monthly switch keeps one-time donations available. Webhooks remain active so
+existing recurring payments, subscription changes, and refunds are still processed.
+The receipt page and PDF are available only when Stripe reports the donation as paid.
+Submitting a valid donation opens Stripe Checkout in a new tab, leaving the donation page open.
+Allow new tabs/popups for the site; blocked tabs and checkout failures show an error on the form.
 In development, the donation page remains accessible when donations are disabled so the interface
 can be reviewed; checkout remains disabled. In production, the disabled donation page redirects to
 the localized home page and the checkout API returns `503`.
 
+### Monthly donation products
+
+Monthly Checkout uses the existing Stripe product IDs in `src/lib/donation-options.ts`:
+
+| Option | Monthly amount | Stripe product |
+| --- | --- | --- |
+| Materials | EUR 10 | `prod_VQD6H1KreEXuxe` |
+| Computer | EUR 25 | `prod_VQD8ppvD8w0QDA` |
+| Student | EUR 40 | `prod_VQDANH8xfnZjUt` |
+| Custom | Donor-entered amount | `prod_VQ7q4uWIuTJeNR` |
+
+Checkout creates a monthly EUR price for the selected product and validated amount, rather than
+creating a new product on each checkout. One-time donations retain their existing inline product
+details. Product IDs must exist in the same Stripe account and test/live mode as `STRIPE_SECRET_KEY`;
+replace the mapping with live-mode product IDs before using a live key.
+
+When the portal changes a subscription's product, the webhook determines its current purpose
+from this mapping, not the original Checkout metadata. Subscription history also stores the
+Stripe product ID. Legacy products continue to use their original purpose metadata.
+
+### Manage monthly donations
+
+Enable the hosted Customer Portal login link in Stripe Dashboard under **Settings → Billing →
+Customer portal**, and enable the payment-detail and subscription-cancellation features donors
+should be allowed to use.
+
+Set `STRIPE_CUSTOMER_PORTAL_URL` to the full `https://billing.stripe.com/p/login/...` login URL
+(not the `bpc_...` configuration ID). The footer shows a localized English/Dutch management section
+when this variable is configured. Stripe verifies access using the donor's email address; the app
+does not accept unverified customer IDs or create portal sessions itself.
+
+Use a `test_...` login URL only for test-mode donations. Set a live-mode login URL in the production
+environment before building/deploying the site. Leave the variable empty to hide the section.
+Portal changes to subscriptions are synchronized through the existing Stripe subscription webhooks.
+
+## Convex donor management
+
+Create or connect a Convex deployment:
+
+```bash
+npm run convex:dev
+```
+
+The Convex schema contains five application tables:
+
+- `contact`: normalized identities shared by contact, newsletter, and donor records.
+- `donor`: Stripe customer and current monthly-subscription information.
+- `donationSubscription`: versioned monthly subscriptions linked to a donor, including amount
+  (in cents), price, quantity, status, cancellation setting, and `validFrom`/`validTo` timestamps.
+- `donation`: successful payments and refund state, deduplicated by Stripe identifiers.
+- `newsletterSubscriber`: newsletter consent state linked to a contact.
+
+Set the same randomly generated `CONVEX_SYNC_SECRET` in the Next.js environment and the Convex
+deployment:
+
+```bash
+npx convex env set CONVEX_SYNC_SECRET your_long_random_secret
+```
+
+The contact form and Turnstile-protected newsletter endpoint write through server-only Convex
+functions. Newsletter requests create or refresh a `pending` record and send a localized confirmation
+email containing a cryptographically random, 48-hour token. Convex stores only the SHA-256 token
+hash. Confirmation activates the subscriber, and signed unsubscribe links do not expose email
+addresses. Requests for an active address are idempotent; unsubscribed addresses must confirm again.
+
+Configure `DEV=production`, `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASSWORD` in the Convex deployment
+to use real SMTP; without that switch the shared mail transport uses an Ethereal test account. Set
+`NEWSLETTER_FROM` when the newsletter sender differs from `SMTP_USER`. `NEXT_PUBLIC_SITE_URL` in the
+Next.js environment determines the public confirmation and unsubscribe link origin.
+
+### Stripe webhook
+
+Configure Stripe to send these events to the Convex HTTP endpoint at
+`https://<deployment>.convex.site/stripe/webhook`:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `invoice.paid`
+- `invoice.payment_failed`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+- `refund.created`
+
+For local testing with the Stripe CLI:
+
+```bash
+stripe listen --forward-to https://<deployment>.convex.site/stripe/webhook
+```
+
+Keep this listener running while testing local portal changes. Without a running listener or a
+registered reachable Stripe webhook endpoint, Stripe changes cannot reach the local app or Convex.
+
+Copy the CLI's `whsec_...` value to `STRIPE_WEBHOOK_SECRET`. Checkout and subscription events
+upsert the contact and donor, `invoice.paid` records each received monthly donation, and refund
+events update the original donation instead of deleting financial history.
+
+Subscription webhooks retrieve the latest Stripe subscription before synchronizing. A change to
+the recurring amount, price, quantity, status, purpose, or cancellation setting closes the previous
+`donationSubscription` version and inserts a new one. History is tracked per Stripe subscription,
+so one donor can have multiple recurring gifts without one replacing another. Unchanged states and
+repeated webhook deliveries do not add history rows; older
+events cannot overwrite newer recorded states. Only subscriptions with `source: donation-page`
+metadata are synchronized. A single monthly fixed-price item is supported, including its quantity.
+Unsupported donation prices fail the webhook explicitly so Stripe can retry after correction.
+Invoice payments remain separate financial records and never overwrite the recurring amount with
+a prorated payment. History begins with the first synchronization after this table is deployed;
+past subscription changes are not reconstructed from old payments.
+
+Run the subscription persistence tests without writing to a real Convex deployment:
+
+```bash
+npx playwright test tests/e2e/subscriptions.spec.ts
+```
+
 ## Testing payments
 
-Use **Vitest** for unit tests around amount validation, environment configuration, and paid-session
-receipt mapping. Use **Playwright** for the localized donation form, redirect, receipt page, and PDF
-download. Run the end-to-end flow against Stripe test mode; use the Stripe CLI when webhook-driven
-fulfilment is added later.
+Use **Playwright** for the localized donation form, redirect, receipt page, webhook boundary, and PDF
+download. Use the Stripe CLI for signed webhook testing against Stripe test mode.
 
-The Playwright suites use an isolated Next.js output directory and a local Stripe API fixture:
+The Playwright development suite uses an isolated Next.js output directory and local Stripe and
+Convex HTTP fixtures. Checkout tests do not contact a real Convex deployment or send email.
+The development suite starts its own servers on ports 3100, 4100, and 4200 and fails if they
+are already in use. The subscription tests use `convex-test` with a test-only receipt email action.
 
 ```bash
 npm run test:e2e:dev

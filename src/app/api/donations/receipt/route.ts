@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { renderDonationReceiptPdf } from "@/lib/donation-receipt-pdf";
 import {
   DonationReceiptError,
@@ -30,6 +30,10 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
+    if (error instanceof DonationReceiptError && error.status >= 400 && error.status < 500) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+
     console.error("Failed to generate donation receipt", error);
 
     if (error instanceof DonationReceiptError) {

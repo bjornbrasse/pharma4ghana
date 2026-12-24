@@ -25,7 +25,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <section className="relative overflow-hidden bg-ghana-green">
         {/* Decorative star watermark */}
         <div className="absolute inset-0 flex items-center justify-end pr-8 opacity-5 pointer-events-none select-none">
-          <svg viewBox="0 0 100 100" className="w-96 h-96 text-ghana-gold fill-current">
+          <svg
+            viewBox="0 0 100 100"
+            className="w-96 h-96 text-ghana-gold fill-current"
+            aria-hidden="true"
+          >
             <polygon points="50,5 61,35 95,35 68,57 79,91 50,70 21,91 32,57 5,35 39,35" />
           </svg>
         </div>
@@ -142,6 +146,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"
@@ -171,6 +176,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"
@@ -194,6 +200,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"
@@ -217,6 +224,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"

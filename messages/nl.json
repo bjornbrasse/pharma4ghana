@@ -158,7 +158,7 @@
         "director": {
           "label": "Maak kennis met de directeur",
           "title": "Dr. Charles Allotey",
-          "body": "Als directeur en oprichter van de HAI zet Dr. Charles Allotey zich in om de toegang tot praktijkgericht en wetenschappelijk onderwijs te vergroten en zo de gezondheidszorg in Ghana te versterken. Zijn ambitie is om meer opleidingen aan te bieden en meer mensen op te leiden die het zorgsysteem kunnen ondersteunen.\nHoewel de behoefte aan goed opgeleide zorgprofessionals groot is, vormt het verkrijgen van voldoende middelen en faciliteiten voor praktijkgericht onderwijs een belangrijke uitdaging.",
+          "body": "Als directeur en oprichter van de HAI zet dr. Charles Allotey zich in om de toegang tot praktijkgericht en wetenschappelijk onderwijs te vergroten en zo de gezondheidszorg in Ghana te versterken. Zijn ambitie is om meer opleidingen aan te bieden en meer mensen op te leiden die het zorgsysteem kunnen ondersteunen.\nHoewel de behoefte aan goed opgeleide zorgprofessionals groot is, vormt het verkrijgen van voldoende middelen en faciliteiten voor praktijkgericht onderwijs een belangrijke uitdaging.",
           "testimonial": "Pharma4Ghana is een bijzonder initiatief, juist omdat de organisatie is ontstaan vanuit ervaringen van mensen die tijdens hun eigen studie hebben kennisgemaakt met de Ghanese gezondheidszorg. Het is belangrijk dat deze betrokkenheid blijft bestaan en dat de samenwerking wordt voortgezet",
           "imageAlt": "Portret van Dr. Charles Allotey"
         },
@@ -255,6 +255,9 @@
       "subtitle": "Korte reflecties uit ons werk, zoals van onze partners en studenten die wij in Ghana ondersteunen."
     },
     "intro": "Op deze pagina verzamelen we onze nieuwste berichten op één plek. We plaatsen korte updates zodra er iets concreets te delen is uit het onderwijs, de samenwerking of de ondersteuning van studenten.",
+    "new": "Nieuw bericht",
+    "newTitle": "Nieuw bericht",
+    "newDescription": "Schrijf de Nederlandse en Engelse versie naast elkaar in Markdown.",
     "publishedOn": "Gepubliceerd op",
     "readMore": "Lees artikel",
     "back": "Terug naar alle berichten",
@@ -308,9 +311,9 @@
       "title": "Donatiebewijs"
     },
     "hero": {
-      "header": "Maak vandaag het verschil",
-      "title": "Steun een student in Ghana",
-      "subtitle": "Elke donatie helpt studiebeurzen, leermiddelen en mentorschap te financieren voor de volgende generatie apothekers en zorgprofessionals."
+      "header": "Samen maken we het verschil",
+      "title": "Kleine bijdrage, een mooiere toekomst.",
+      "subtitle": "Uw donatie geeft studenten farmacie in Ghana het onderwijs, de middelen en de kansen die zij nodig hebben."
     },
     "status": {
       "successTitle": "Dank voor uw steun",
@@ -319,36 +322,97 @@
       "cancelBody": "Er is geen betaling uitgevoerd. U kunt het bedrag aanpassen en opnieuw proberen wanneer u wilt."
     },
     "panel": {
-      "title": "Kies uw donatie",
-      "subtitle": "Veilige checkout via Stripe. Kaarten en lokale betaalmethoden zoals iDEAL hangen af van wat op het Stripe-account is ingeschakeld.",
-      "secureTitle": "Veilige betaling",
-      "secureBody": "Stripe host de checkout-pagina, verwerkt de betaalgegevens veilig en verstuurt de uiteindelijke bevestiging.",
       "notConfigured": "Stripe is nog niet geconfigureerd. Voeg STRIPE_SECRET_KEY toe om live checkout op deze pagina te activeren."
+    },
+    "frequency": {
+      "label": "Donatiefrequentie",
+      "monthly": {
+        "title": "Maandelijkse steun",
+        "subtitle": "Duurzame impact, maand na maand"
+      },
+      "once": {
+        "title": "Eenmalige donatie",
+        "subtitle": "Maak direct het verschil"
+      }
     },
     "form": {
       "presetLabel": "Kies een bedrag",
-      "customLabel": "Of voer een eigen bedrag in",
-      "customPlaceholder": "Ander bedrag in EUR",
-      "submit": "Ga verder naar veilige checkout",
+      "heading": {
+        "monthly": "Wat kan uw maandelijkse steun betekenen?",
+        "once": "Wat kan uw donatie betekenen?"
+      },
+      "subtitle": "Kies een bedrag en ontdek wat dit voor één student kan financieren.",
+      "customLabel": "Eigen donatiebedrag",
+      "perMonth": "per maand",
+      "oneTime": "eenmalig",
+      "perYear": "≈ € {amount} per jaar",
+      "directImpact": "directe bijdrage",
+      "otherAmount": "Ander bedrag",
+      "customRange": "€5 tot €1.000",
+      "customPlaceholder": "5 – 1.000",
+      "submit": {
+        "monthly": "Ga verder met € {amount} per maand",
+        "once": "Ga verder met een donatie van € {amount}",
+        "selectAmount": "Kies een donatiebedrag",
+        "enterAmount": "Vul uw donatiebedrag in"
+      },
       "processing": "Doorsturen naar Stripe...",
-      "validation": "Voer een bedrag in tussen €5 en €10.000.",
-      "genericError": "De checkout kon niet worden gestart. Probeer het opnieuw."
+      "validation": "Voer een heel bedrag in tussen €5 en €1.000.",
+      "genericError": "De checkout kon niet worden gestart. Probeer het opnieuw.",
+      "popupBlocked": "Sta nieuwe tabbladen toe in uw browser en probeer opnieuw om verder te gaan naar de betaling."
     },
-    "impact": {
-      "title": "Wat uw gift mogelijk maakt",
-      "items": {
-        "scholarships": {
-          "title": "Studiebeurzen",
-          "body": "Helpt collegegeld te betalen voor getalenteerde studenten farmacie en gezondheidswetenschappen in Ghana."
-        },
-        "materials": {
-          "title": "Leermiddelen",
-          "body": "Financiert studieboeken, labmiddelen en digitale leermaterialen die studenten direct kunnen gebruiken."
-        },
-        "mentorship": {
-          "title": "Mentorschap",
-          "body": "Ondersteunt praktische begeleiding door apothekers en zorgprofessionals in Ghana en Nederland."
-        }
+    "checkout": {
+      "eyebrow": "Uw gegevens",
+      "title": "Ga verder naar veilig betalen",
+      "subtitle": "Wij gebruiken deze gegevens om Stripe vooraf in te vullen en uw donatiebewijs te versturen.",
+      "name": "Naam",
+      "email": "E-mailadres",
+      "confirmEmail": "Bevestig e-mailadres",
+      "newsletterLabel": "Houd mij op de hoogte van Pharma4Ghana",
+      "newsletterDescription": "Een paar keer per jaar informeren wij onze Vrienden over onze voortgang.",
+      "continue": "Ga veilig verder met Stripe",
+      "close": "Sluit betaalgegevens",
+      "validation": "Vul uw naam en een geldig e-mailadres in.",
+      "emailMismatch": "De e-mailadressen komen niet overeen."
+    },
+    "options": {
+      "materials": {
+        "title": "Studiematerialen",
+        "body": "Voor essentiële studieboeken en leermiddelen."
+      },
+      "computer": {
+        "title": "Een computer",
+        "body": "Geeft een student toegang tot online leren en onderzoek."
+      },
+      "student": {
+        "title": "Steun een student",
+        "body": "Draagt bij aan de jaarlijkse opleidingskosten van een student."
+      },
+      "custom": {
+        "title": "Kies uw eigen bedrag",
+        "body": "Elke bijdrage, groot of klein, maakt verschil."
+      }
+    },
+    "security": {
+      "cancel": "U kunt op elk moment opzeggen",
+      "stripe": "Veilige betaling via Stripe"
+    },
+    "trust": {
+      "education": {
+        "title": "Beter onderwijs",
+        "body": "Studenten ontwikkelen praktische vaardigheden en kennis."
+      },
+      "healthcare": {
+        "title": "Sterkere gezondheidszorg",
+        "body": "Goed opgeleide technici ondersteunen gezondere gemeenschappen."
+      },
+      "impact": {
+        "title": "Blijvende impact",
+        "body": "Uw steun creëert kansen voor generaties."
+      },
+      "transparent": {
+        "title": "Transparant en vertrouwd",
+        "body": "Pharma4Ghana is een geregistreerde stichting."
       }
     },
     "successPage": {
@@ -379,13 +443,6 @@
       "noConsideration": "Voor deze vrijwillige bijdrage zijn geen goederen of diensten geleverd.",
       "downloadPdf": "Download PDF",
       "home": "Terug naar home",
-      "leaveWarning": {
-        "title": "Download uw donatiebewijs voordat u vertrekt",
-        "body": "Uw donatiebewijs wordt slechts eenmalig gegenereerd. Download het nu voor uw administratie voordat u deze pagina verlaat.",
-        "download": "Download donatiebewijs",
-        "decline": "Ik heb geen donatiebewijs nodig",
-        "close": "Blijf op deze pagina"
-      },
       "messageTitle": "Wat er nu gebeurt",
       "messageBody": "Bijdragen zoals die van u worden ingezet voor studiebeurzen, praktische leermiddelen en mentorschap dat studenten helpt hun opleiding met vertrouwen af te ronden.",
       "impactTitle": "Uw donatie maakt dit mede mogelijk",
@@ -396,14 +453,15 @@
         "donate": "Nog een donatie doen",
         "receipt": "Download bewijs"
       }
-    },
-    "trust": {
-      "title": "Waarom Stripe in Next.js",
-      "body": "Stripe is hier de pragmatische keuze: sterke TypeScript-ondersteuning, een eenvoudige server-side Checkout-flow en een goed bewezen integratiemodel voor Next.js route handlers.",
-      "methods": "Als u later een meer Nederland-gerichte betaalstack wilt, blijft Mollie een goede optie. Voor deze app is Stripe de snellere en minder risicovolle integratie."
     }
   },
   "footer": {
+    "subscription": {
+      "title": "Abonnement beheren",
+      "description": "Beheer uw maandelijkse donatie, wijzig uw betaalgegevens of zeg uw abonnement veilig op via Stripe.",
+      "link": "Beheer abonnement",
+      "loginHint": "Log in met het e-mailadres dat u voor uw donatie heeft gebruikt."
+    },
     "tagline": "De volgende generatie apothekers en zorgverleners in Ghana sterker maken.",
     "quickLinks": "Snelle links",
     "contactUs": "Contact",
@@ -422,10 +480,6 @@
     "address": "Vught, Nederland",
     "followUs": "Volg ons",
     "copyright": "© 2026 Pharma4Ghana. Alle rechten voorbehouden.",
-    "nonprofit": "Algemeen Nut Beogende Instelling (ANBI)",
-    "subscription": {
-      "loginHint": "Log in om uw abonnement te beheren",
-      "link": "Beheer abonnement"
-    }
+    "nonprofit": "Algemeen Nut Beogende Instelling (ANBI)"
   }
 }

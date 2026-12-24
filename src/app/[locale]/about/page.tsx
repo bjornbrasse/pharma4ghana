@@ -108,6 +108,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                   <svg
                     viewBox="0 0 100 100"
                     className="w-32 h-32 mx-auto opacity-40 fill-current text-white"
+                    aria-hidden="true"
                   >
                     <polygon points="50,5 61,35 95,35 68,57 79,91 50,70 21,91 32,57 5,35 39,35" />
                   </svg>

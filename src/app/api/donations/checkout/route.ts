@@ -1,105 +1,134 @@
-import { NextRequest, NextResponse } from "next/server";
-import { paymentFunctionAvailable } from "@/lib/payment-config";
+import { type NextRequest, NextResponse } from "next/server";
+import { prepareDonationCheckout, subscribeToNewsletter } from "@/lib/convex-server";
+import { donationOptions } from "@/lib/donation-options";
+import { donationCheckoutSchema } from "@/lib/donation-schema";
+import { isDonationFrequencyAvailable, paymentFunctionAvailable } from "@/lib/payment-config";
+import { getSiteUrl } from "@/lib/site-url";
 import { getStripeClient } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
-const ALLOWED_DONATION_AMOUNTS = [5, 10, 20, 30, 50] as const;
-type DonationAmount = (typeof ALLOWED_DONATION_AMOUNTS)[number];
-
-const DONATION_PRICE_ENV_BY_AMOUNT: Record<DonationAmount, string> = {
-  5: "STRIPE_PRICE_DONATION_5_EUR",
-  10: "STRIPE_PRICE_DONATION_10_EUR",
-  20: "STRIPE_PRICE_DONATION_20_EUR",
-  30: "STRIPE_PRICE_DONATION_30_EUR",
-  50: "STRIPE_PRICE_DONATION_50_EUR",
-};
-
-function isDonationAmount(amount: number): amount is DonationAmount {
-  return ALLOWED_DONATION_AMOUNTS.includes(amount as DonationAmount);
+function invalidDonationResponse() {
+  return NextResponse.json(
+    { error: "Invalid donation. Amount must be a whole number between 5 and 1,000 EUR." },
+    { status: 400 },
+  );
 }
 
 export async function POST(request: NextRequest) {
-  if (process.env.NODE_ENV === "production" || !paymentFunctionAvailable) {
+  if (!paymentFunctionAvailable) {
     return NextResponse.json({ error: "Donations are temporarily unavailable." }, { status: 503 });
   }
 
   try {
-    const body = (await request.json()) as {
-      amount?: unknown;
-      locale?: unknown;
-    };
+    let body: unknown;
 
-    const amount = typeof body.amount === "number" ? body.amount : Number.NaN;
-    const locale = body.locale === "nl" ? "nl" : "en";
+    try {
+      body = await request.json();
+    } catch {
+      return invalidDonationResponse();
+    }
 
-    if (!Number.isFinite(amount) || amount < 5 || amount > 10000) {
+    const parsedDonation = donationCheckoutSchema.safeParse(body);
+
+    if (!parsedDonation.success) {
+      return invalidDonationResponse();
+    }
+
+    const { amount, frequency, locale, purpose, donorName, donorEmail, newsletterOptIn } =
+      parsedDonation.data;
+    if (!isDonationFrequencyAvailable(frequency)) {
       return NextResponse.json(
-        { error: "Donation amount must be between 5 and 10,000 EUR." },
-        { status: 400 },
+        { error: "Monthly donations are temporarily unavailable." },
+        { status: 503 },
       );
     }
 
     const stripe = getStripeClient();
     const origin = request.nextUrl.origin;
-    let lineItem:
-      | { quantity: number; price: string }
-      | {
-          quantity: number;
-          price_data: {
-            currency: "eur";
-            unit_amount: number;
-            product_data: {
-              name: string;
-              description: string;
-            };
-          };
-        };
+    const recurring = frequency === "monthly";
+    const productName =
+      locale === "nl"
+        ? recurring
+          ? "Maandelijkse steun aan Pharma4Ghana"
+          : "Donatie aan Pharma4Ghana"
+        : recurring
+          ? "Monthly support for Pharma4Ghana"
+          : "Donation to Pharma4Ghana";
+    const newsletterMetadata = newsletterOptIn ? "true" : "false";
 
-    if (isDonationAmount(amount)) {
-      const priceEnv = DONATION_PRICE_ENV_BY_AMOUNT[amount];
-      const priceId = process.env[priceEnv];
+    await prepareDonationCheckout({
+      email: donorEmail,
+      name: donorName,
+      locale,
+      newsletterOptIn,
+    });
 
-      if (!priceId) {
-        console.error(`Missing ${priceEnv} for donation amount ${amount} EUR.`);
-
-        return NextResponse.json(
-          { error: "Stripe donation prices are not configured correctly." },
-          { status: 500 },
-        );
+    if (newsletterOptIn) {
+      try {
+        await subscribeToNewsletter({ email: donorEmail, locale, siteUrl: getSiteUrl() });
+      } catch (error) {
+        console.error("Failed to send donation newsletter confirmation.", error);
       }
-
-      lineItem = { quantity: 1, price: priceId };
-    } else {
-      lineItem = {
-        quantity: 1,
-        price_data: {
-          currency: "eur",
-          unit_amount: Math.round(amount * 100),
-          product_data: {
-            name: locale === "nl" ? "Donatie aan Pharma4Ghana" : "Donation to Pharma4Ghana",
-            description:
-              locale === "nl"
-                ? "Een eenmalige bijdrage aan studiebeurzen, materialen en mentorschap in Ghana."
-                : "A one-time contribution to scholarships, study materials, and mentorship in Ghana.",
-          },
-        },
-      };
     }
 
     const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      submit_type: "donate",
+      mode: recurring ? "subscription" : "payment",
+      ...(!recurring ? { submit_type: "donate" as const } : {}),
+      customer_email: donorEmail,
+      ...(!recurring ? { customer_creation: "always" as const } : {}),
       billing_address_collection: "required",
-      customer_creation: "always",
       success_url: `${origin}/${locale}/donate/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/${locale}/donate?status=cancel`,
-      line_items: [lineItem],
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "eur",
+            unit_amount: Math.round(amount * 100),
+            ...(recurring
+              ? { product: donationOptions[purpose].stripeProductId }
+              : {
+                  product_data: {
+                    name: productName,
+                    description:
+                      locale === "nl"
+                        ? "Steun voor farmaceutisch onderwijs, leermiddelen en mentorschap in Ghana."
+                        : "Support for pharmacy education, learning materials, and mentorship in Ghana.",
+                  },
+                }),
+            ...(recurring ? { recurring: { interval: "month" as const } } : {}),
+          },
+        },
+      ],
       metadata: {
         amount_eur: amount.toFixed(2),
+        frequency,
         locale,
+        newsletter_opt_in: newsletterMetadata,
+        purpose,
         source: "donation-page",
       },
+      ...(recurring
+        ? {
+            subscription_data: {
+              metadata: {
+                locale,
+                newsletter_opt_in: newsletterMetadata,
+                purpose,
+                source: "donation-page",
+              },
+            },
+          }
+        : {
+            payment_intent_data: {
+              metadata: {
+                locale,
+                purpose,
+                source: "donation-page",
+              },
+            },
+          }),
       payment_method_types: ["ideal", "card"],
       custom_text: {
         // terms_of_service_acceptance: {

@@ -8,7 +8,7 @@ const initialState: ContactFormState = {
   status: "idle",
 };
 
-export default function ContactForm() {
+export default function ContactForm({ locale }: { locale: string }) {
   const t = useTranslations("contact.form");
   const [state, formAction, isPending] = useActionState(submitContactForm, initialState);
 
@@ -21,6 +21,7 @@ export default function ContactForm() {
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
+          <title>Star of Ghana</title>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -35,11 +36,15 @@ export default function ContactForm() {
 
   return (
     <form action={formAction} className="space-y-5">
+      <input type="hidden" name="locale" value={locale} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("name")}</label>
+          <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1.5">
+            {t("name")}
+          </label>
           <input
             type="text"
+            id="name"
             name="name"
             required
             placeholder={t("namePlaceholder")}
@@ -47,8 +52,11 @@ export default function ContactForm() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("email")}</label>
+          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1.5">
+            {t("email")}
+          </label>
           <input
+            id="email"
             type="email"
             name="email"
             required
@@ -59,8 +67,11 @@ export default function ContactForm() {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("subject")}</label>
+        <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-1.5">
+          {t("subject")}
+        </label>
         <input
+          id="subject"
           type="text"
           name="subject"
           required
@@ -70,8 +81,11 @@ export default function ContactForm() {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">{t("message")}</label>
+        <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1.5">
+          {t("message")}
+        </label>
         <textarea
+          id="message"
           name="message"
           required
           rows={5}

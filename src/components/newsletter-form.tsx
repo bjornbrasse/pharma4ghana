@@ -1,7 +1,8 @@
 "use client";
 
 import Script from "next/script";
-import { SubmitEvent, useRef, useState } from "react";
+import { useLocale } from "next-intl";
+import { type SubmitEvent, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -23,6 +24,7 @@ declare global {
 }
 
 export function NewsletterForm() {
+  const locale = useLocale();
   const [email, setEmail] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
@@ -33,6 +35,7 @@ export function NewsletterForm() {
     if (!window.turnstile || widgetId.current) return;
 
     widgetId.current = window.turnstile.render("#newsletter-turnstile", {
+      // biome-ignore lint/style/noNonNullAssertion: We are intentionally using non-null assertions for environment variables that are guaranteed to be set in the deployment environment.
       sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!,
       appearance: "interaction-only",
 
@@ -65,6 +68,7 @@ export function NewsletterForm() {
         },
         body: JSON.stringify({
           email,
+          locale,
           turnstileToken,
         }),
       });
@@ -107,8 +111,10 @@ export function NewsletterForm() {
           </label>
           <input
             id="newsletter-email"
-            type="text"
-            inputMode="decimal"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             // placeholder={t("customPlaceholder")}

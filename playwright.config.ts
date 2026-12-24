@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const appPort = 3100;
 const stripePort = 4100;
+const convexPort = 4200;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -22,22 +23,29 @@ export default defineConfig({
     {
       command: "node tests/fixtures/stripe-api.mjs",
       url: `http://127.0.0.1:${stripePort}/health`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
     },
     {
-      command: `npm run dev -- --hostname 127.0.0.1 --port ${appPort}`,
+      command: "node tests/fixtures/convex-api.mjs",
+      url: `http://127.0.0.1:${convexPort}/health`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `npm run dev:next -- --hostname 127.0.0.1 --port ${appPort}`,
       url: `http://127.0.0.1:${appPort}/en/donate`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       env: {
+        NEXT_PUBLIC_CONVEX_SITE_URL: `http://127.0.0.1:${convexPort}`,
         NEXT_PUBLIC_DONATIONS_ENABLED: "true",
+        NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED: "true",
+        CONVEX_URL: `http://127.0.0.1:${convexPort}`,
+        NEXT_PUBLIC_CONVEX_URL: `http://127.0.0.1:${convexPort}`,
+        CONVEX_SYNC_SECRET: "playwright-convex-sync-secret",
         NEXT_DIST_DIR: ".next-playwright",
         STRIPE_SECRET_KEY: "sk_test_playwright",
+        STRIPE_CUSTOMER_PORTAL_URL:
+          "https://billing.stripe.com/p/login/test_eVqcN7aWnfZU0Ew8tPaR200",
         STRIPE_API_BASE: `http://127.0.0.1:${stripePort}`,
-        STRIPE_PRICE_DONATION_5_EUR: "price_test_5",
-        STRIPE_PRICE_DONATION_10_EUR: "price_test_10",
-        STRIPE_PRICE_DONATION_20_EUR: "price_test_20",
-        STRIPE_PRICE_DONATION_30_EUR: "price_test_30",
-        STRIPE_PRICE_DONATION_50_EUR: "price_test_50",
       },
     },
   ],
