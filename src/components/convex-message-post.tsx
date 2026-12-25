@@ -61,7 +61,10 @@ export default function ConvexMessagePost({
           </div>
           <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-ghana-gold">
             {t("publishedOn")}{" "}
-            {formatConvexMessageDate(locale, message.publishedAt ?? message._creationTime)}
+            {formatConvexMessageDate(
+              locale,
+              message.articleDate ?? message.publishedAt ?? message._creationTime,
+            )}
           </p>
           <h1 className="text-4xl font-bold text-white sm:text-5xl">
             {localized.title || message.title}
