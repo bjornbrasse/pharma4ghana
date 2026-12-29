@@ -2,6 +2,7 @@ import "server-only";
 
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@convex/_generated/api";
+import type { DonationCheckoutInput } from "@/lib/donation-schema";
 
 type Locale = "en" | "nl";
 
@@ -15,6 +16,7 @@ type ContactArgs = {
 type NewsletterArgs = {
   syncSecret: string;
   email: string;
+  name?: string;
   locale: Locale;
   siteUrl: string;
 };
@@ -22,6 +24,7 @@ type NewsletterArgs = {
 type DonationCheckoutContactArgs = {
   email: string;
   name: string;
+  salutation?: DonationCheckoutInput["donorSalutation"];
   locale: Locale;
   newsletterOptIn: boolean;
 };

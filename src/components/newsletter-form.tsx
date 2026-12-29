@@ -93,7 +93,7 @@ export function NewsletterForm() {
   }
 
   if (status === "success") {
-    return <p>Check your inbox to confirm your newsletter subscription.</p>;
+    return <p>You are subscribed! Check your inbox for your welcome email.</p>;
   }
 
   return (

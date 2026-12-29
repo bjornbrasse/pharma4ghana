@@ -17,6 +17,15 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if (request.method === "GET" && url.pathname === "/api/auth/convex/token") {
+    if (request.headers.cookie?.split("; ").includes("playwright_admin=session")) {
+      respond(response, 200, { token: "playwright-admin-token" });
+    } else {
+      respond(response, 401, { error: "Not authenticated." });
+    }
+    return;
+  }
+
   if (request.method === "GET" && url.pathname === "/calls") {
     respond(
       response,

@@ -25,6 +25,7 @@ const navSections: NavSection[] = [
       { href: "/admin/subscribers", label: "Subscribers" },
     ],
   },
+  { label: "Emails", items: [{ href: "/admin/emails", label: "Email previews" }] },
 ];
 
 export default function AdminNav() {

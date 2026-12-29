@@ -3,6 +3,7 @@
 import { v } from "convex/values";
 import nodemailer from "nodemailer";
 import { action, internalAction } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { assertSyncSecret } from "./auth";
 import { getTransporter } from "./lib/email.js";
 import {
@@ -11,6 +12,7 @@ import {
   renderSuccessPageDonationPdf,
 } from "./lib/email/donation_pdfs.js";
 import { renderDonationReceiptEmail } from "./lib/email/donation_receipt_email.js";
+import { renderDonationNotificationEmail } from "./lib/email/donation_notification_email.js";
 
 type DonationReceiptArgs = {
   email: string;
@@ -23,7 +25,21 @@ type DonationReceiptArgs = {
   paymentReference: string;
   subscriptionReference?: string;
   pdfFormat?: "classic" | "successPage";
+  testMode?: boolean;
 };
+
+function donationSubject(subject: string, testMode?: boolean) {
+  return testMode || process.env.DEV !== "production" ? `TEST ${subject}` : subject;
+}
+
+function getReceiptNumber(args: {
+  paidAt: number;
+  frequency: "monthly" | "once";
+  donationId: Id<"donation">;
+}) {
+  const year = new Date(args.paidAt).getUTCFullYear();
+  return `P4G-${year}-${args.frequency === "monthly" ? "MD" : "EX"}-${args.donationId.slice(-6).toUpperCase()}`;
+}
 
 async function sendDonationReceiptEmail(args: DonationReceiptArgs, receiptNumber: string) {
   const pdfInput = {
@@ -57,7 +73,10 @@ async function sendDonationReceiptEmail(args: DonationReceiptArgs, receiptNumber
   const info = await transporter.sendMail({
     from: process.env.SMTP_USER ?? "Pharma4Ghana <donations@pharma4ghana.com>",
     to: args.email,
-    subject: dutch ? "Uw donatiebewijs van Pharma4Ghana" : "Your Pharma4Ghana donation receipt",
+    subject: donationSubject(
+      dutch ? "Uw donatiebewijs van Pharma4Ghana" : "Your Pharma4Ghana donation receipt",
+      args.testMode,
+    ),
     text: dutch
       ? "Hartelijk dank voor uw donatie. Uw donatiebewijs vindt u in de bijlage."
       : "Thank you for your donation. Your donation receipt is attached.",
@@ -100,24 +119,47 @@ export const sendEmail = internalAction({
   },
 });
 
+const donationEmailArgs = {
+  donationId: v.id("donation"),
+  email: v.string(),
+  name: v.optional(v.string()),
+  locale: v.union(v.literal("en"), v.literal("nl")),
+  frequency: v.union(v.literal("monthly"), v.literal("once")),
+  amount: v.number(),
+  currency: v.string(),
+  paidAt: v.number(),
+  paymentReference: v.string(),
+  subscriptionReference: v.optional(v.string()),
+  testMode: v.optional(v.boolean()),
+};
+
 export const sendDonationReceipt = internalAction({
-  args: {
-    donationId: v.id("donation"),
-    email: v.string(),
-    name: v.optional(v.string()),
-    locale: v.union(v.literal("en"), v.literal("nl")),
-    frequency: v.union(v.literal("monthly"), v.literal("once")),
-    amount: v.number(),
-    currency: v.string(),
-    paidAt: v.number(),
-    paymentReference: v.string(),
-    subscriptionReference: v.optional(v.string()),
-  },
+  args: donationEmailArgs,
   returns: v.null(),
   handler: async (_ctx, args) => {
-    const year = new Date(args.paidAt).getUTCFullYear();
-    const receiptNumber = `P4G-${year}-${args.frequency === "monthly" ? "MD" : "EX"}-${args.donationId.slice(-6).toUpperCase()}`;
-    await sendDonationReceiptEmail(args, receiptNumber);
+    await sendDonationReceiptEmail(args, getReceiptNumber(args));
+    return null;
+  },
+});
+
+export const sendDonationNotification = internalAction({
+  args: donationEmailArgs,
+  returns: v.null(),
+  handler: async (_ctx, args) => {
+    const { subject, html, text } = await renderDonationNotificationEmail({
+      ...args,
+      receiptNumber: getReceiptNumber(args),
+    });
+    const transporter = await getTransporter();
+    const info = await transporter.sendMail({
+      from: "sponsors@pharma4ghana.com",
+      to: "sponsors@pharma4ghana.com",
+      subject: donationSubject(subject, args.testMode),
+      html,
+      text,
+    });
+    console.log("Donation notification sent:", info.response);
+    console.log("Preview: %s", nodemailer.getTestMessageUrl(info));
     return null;
   },
 });
@@ -151,6 +193,7 @@ export const testDonationReceipt = action({
         currency: args.currency ?? "eur",
         paidAt,
         paymentReference: "test_payment",
+        testMode: true,
       },
       receiptNumber,
     );
@@ -178,6 +221,7 @@ export const testSubscriptionReceipt = action({
         paidAt,
         paymentReference: "test_invoice",
         subscriptionReference: "test_subscription",
+        testMode: true,
       },
       receiptNumber,
     );

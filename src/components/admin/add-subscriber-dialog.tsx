@@ -102,7 +102,7 @@ export default function AddSubscriberDialog() {
                   Add subscriber
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  The subscriber receives a welcome email and must confirm the subscription.
+                  The subscriber is subscribed immediately and receives a welcome email.
                 </p>
               </div>
               <button

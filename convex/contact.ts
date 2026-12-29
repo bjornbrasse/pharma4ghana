@@ -28,6 +28,7 @@ export const prepareDonationCheckout = mutation({
     syncSecret: v.string(),
     email: v.string(),
     name: v.string(),
+    salutation: v.optional(v.union(v.literal("mr"), v.literal("mrs"), v.literal("other"))),
     locale: v.union(v.literal("en"), v.literal("nl")),
     newsletterOptIn: v.boolean(),
   },
@@ -40,6 +41,7 @@ export const prepareDonationCheckout = mutation({
       name: args.name,
       locale: args.locale,
       source: "stripe",
+      salutation: args.salutation,
     });
 
     if (args.newsletterOptIn) {

@@ -1,22 +1,21 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { prepareDonationCheckout, subscribeToNewsletter } from "@/lib/convex-server";
-import { donationOptions } from "@/lib/donation-options";
 import { donationCheckoutSchema } from "@/lib/donation-schema";
-import { isDonationFrequencyAvailable, paymentFunctionAvailable } from "@/lib/payment-config";
 import { getSiteUrl } from "@/lib/site-url";
-import { getStripeClient } from "@/lib/stripe";
+import { getStripeClient, getStripeConfig } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
 function invalidDonationResponse() {
   return NextResponse.json(
-    { error: "Invalid donation. Amount must be a whole number between 5 and 1,000 EUR." },
+    { error: "Invalid donation. Check your amount, name, salutation, and email address." },
     { status: 400 },
   );
 }
 
 export async function POST(request: NextRequest) {
-  if (!paymentFunctionAvailable) {
+  const stripeConfig = getStripeConfig();
+  if (!stripeConfig.enabled) {
     return NextResponse.json({ error: "Donations are temporarily unavailable." }, { status: 503 });
   }
 
@@ -35,70 +34,115 @@ export async function POST(request: NextRequest) {
       return invalidDonationResponse();
     }
 
-    const { amount, frequency, locale, purpose, donorName, donorEmail, newsletterOptIn } =
-      parsedDonation.data;
-    if (!isDonationFrequencyAvailable(frequency)) {
+    const {
+      amount,
+      frequency,
+      locale,
+      purpose,
+      donorName,
+      donorSalutation,
+      donorEmail,
+      newsletterOptIn,
+    } = parsedDonation.data;
+    const donation =
+      frequency === "monthly" ? stripeConfig.donations.monthly : stripeConfig.donations.single;
+    if (!donation) {
       return NextResponse.json(
         { error: "Monthly donations are temporarily unavailable." },
         { status: 503 },
       );
     }
 
-    const stripe = getStripeClient();
+    const recurring = donation.frequency === "monthly";
+    const productId = donation.productId;
+    if (!productId) {
+      throw new Error(`Missing Stripe ${frequency} donation product configuration.`);
+    }
+    const amountInCents = Math.round(amount * 100);
+    const priceOption =
+      donation.frequency === "monthly"
+        ? Object.values(donation.prices).find((price) => price.amount === amountInCents)
+        : purpose === "custom"
+          ? donation.prices.variable
+          : Object.values(donation.prices).find((price) => price.amount === amountInCents);
+    if (!priceOption) {
+      return invalidDonationResponse();
+    }
+    if (priceOption.amount !== null && priceOption.amount !== amountInCents) {
+      return invalidDonationResponse();
+    }
+    if (!priceOption.priceId) {
+      throw new Error(`Missing Stripe ${frequency} donation price configuration.`);
+    }
+
+    const stripe = getStripeClient(stripeConfig);
+    let priceId: string = priceOption.priceId;
+    const price = await stripe.prices.retrieve(priceId);
+    const priceProductId = typeof price.product === "string" ? price.product : price.product.id;
+    if (
+      !price.active ||
+      price.currency !== stripeConfig.currency ||
+      (priceOption.amount !== null && price.unit_amount !== amountInCents) ||
+      priceProductId !== productId ||
+      (recurring
+        ? price.type !== "recurring" ||
+          price.recurring?.interval !== "month" ||
+          price.recurring.interval_count !== 1
+        : price.type !== "one_time")
+    ) {
+      throw new Error(`Invalid Stripe ${frequency} EUR ${amount} donation price configuration.`);
+    }
+    if (priceOption.amount === null) {
+      const price = await stripe.prices.create({
+        product: productId,
+        currency: stripeConfig.currency,
+        unit_amount: amountInCents,
+        metadata: { purpose },
+      });
+      priceId = price.id;
+    }
     const origin = request.nextUrl.origin;
-    const recurring = frequency === "monthly";
-    const productName =
-      locale === "nl"
-        ? recurring
-          ? "Maandelijkse steun aan Pharma4Ghana"
-          : "Donatie aan Pharma4Ghana"
-        : recurring
-          ? "Monthly support for Pharma4Ghana"
-          : "Donation to Pharma4Ghana";
     const newsletterMetadata = newsletterOptIn ? "true" : "false";
 
     await prepareDonationCheckout({
       email: donorEmail,
       name: donorName,
+      salutation: donorSalutation,
       locale,
       newsletterOptIn,
     });
 
     if (newsletterOptIn) {
       try {
-        await subscribeToNewsletter({ email: donorEmail, locale, siteUrl: getSiteUrl() });
+        await subscribeToNewsletter({
+          email: donorEmail,
+          name: donorName,
+          locale,
+          siteUrl: getSiteUrl(),
+        });
       } catch (error) {
-        console.error("Failed to send donation newsletter confirmation.", error);
+        console.error("Failed to send donation newsletter welcome.", error);
       }
     }
 
+    const customer = await stripe.customers.create({
+      email: donorEmail,
+      name: donorName,
+      individual_name: donorName,
+      metadata: { salutation: donorSalutation },
+    });
     const session = await stripe.checkout.sessions.create({
       mode: recurring ? "subscription" : "payment",
       ...(!recurring ? { submit_type: "donate" as const } : {}),
-      customer_email: donorEmail,
-      ...(!recurring ? { customer_creation: "always" as const } : {}),
+      customer: customer.id,
+      customer_update: { address: "auto" },
       billing_address_collection: "required",
       success_url: `${origin}/${locale}/donate/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/${locale}/donate?status=cancel`,
       line_items: [
         {
           quantity: 1,
-          price_data: {
-            currency: "eur",
-            unit_amount: Math.round(amount * 100),
-            ...(recurring
-              ? { product: donationOptions[purpose].stripeProductId }
-              : {
-                  product_data: {
-                    name: productName,
-                    description:
-                      locale === "nl"
-                        ? "Steun voor farmaceutisch onderwijs, leermiddelen en mentorschap in Ghana."
-                        : "Support for pharmacy education, learning materials, and mentorship in Ghana.",
-                  },
-                }),
-            ...(recurring ? { recurring: { interval: "month" as const } } : {}),
-          },
+          price: priceId,
         },
       ],
       metadata: {

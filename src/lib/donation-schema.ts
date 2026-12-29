@@ -14,6 +14,10 @@ function validateDonationPurpose(
   donation: z.infer<typeof donationFields>,
   context: z.RefinementCtx,
 ) {
+  if (donation.frequency === "monthly") {
+    return;
+  }
+
   const configuredAmount = donationOptions[donation.purpose].amount;
 
   if (configuredAmount !== null && donation.amount !== configuredAmount) {
@@ -30,6 +34,7 @@ export const donationSchema = donationFields.superRefine(validateDonationPurpose
 export const donationCheckoutSchema = donationFields
   .extend({
     donorName: z.string().trim().min(1).max(120),
+    donorSalutation: z.enum(["mr", "mrs", "other"]).default("other"),
     donorEmail: z
       .email()
       .max(254)

@@ -3,6 +3,7 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import Stripe from "stripe";
 import { authComponent, createAuth } from "./auth";
+import { getStripeRuntimeConfig as getStripeConfig } from "../src/lib/stripe-runtime-config";
 
 const http = httpRouter();
 
@@ -13,8 +14,7 @@ http.route({
   method: "POST",
 
   handler: httpAction(async (ctx, request) => {
-    const secretKey = process.env.STRIPE_SECRET_KEY;
-    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    const { secretKey, webhookSecret } = getStripeConfig();
     if (!secretKey || !webhookSecret) {
       console.error("Stripe webhook is not configured.");
       return new Response("Webhook unavailable", { status: 503 });

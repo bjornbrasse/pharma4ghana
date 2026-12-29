@@ -3,6 +3,43 @@ import { internalMutation } from "./_generated/server";
 import { assertSyncSecret } from "./auth";
 import { upsertContact, upsertNewsletterSubscriber } from "./model";
 
+export const subscribeImmediately = internalMutation({
+  args: {
+    syncSecret: v.string(),
+    email: v.string(),
+    name: v.optional(v.string()),
+    locale: v.union(v.literal("en"), v.literal("nl")),
+  },
+  returns: v.object({
+    subscriberId: v.id("newsletterSubscriber"),
+    requiresWelcome: v.boolean(),
+  }),
+  handler: async (ctx, args) => {
+    assertSyncSecret(args.syncSecret);
+    const contactId = await upsertContact(ctx, {
+      email: args.email,
+      name: args.name,
+      locale: args.locale,
+      source: "newsletter",
+    });
+    const now = Date.now();
+    const subscription = await upsertNewsletterSubscriber(ctx, contactId, now);
+    if (subscription.requiresConfirmation) {
+      await ctx.db.patch(subscription.subscriberId, {
+        status: "active",
+        confirmationTokenHash: undefined,
+        confirmationExpiresAt: undefined,
+        unsubscribedAt: undefined,
+        updatedAt: now,
+      });
+    }
+    return {
+      subscriberId: subscription.subscriberId,
+      requiresWelcome: subscription.requiresConfirmation,
+    };
+  },
+});
+
 export const beginSubscription = internalMutation({
   args: {
     syncSecret: v.string(),
@@ -77,11 +114,9 @@ export const confirmSubscription = internalMutation({
   },
 });
 
-export const prepareConfirmationResend = internalMutation({
+export const prepareWelcomeResend = internalMutation({
   args: {
     subscriberId: v.id("newsletterSubscriber"),
-    confirmationTokenHash: v.string(),
-    confirmationExpiresAt: v.number(),
   },
   returns: v.union(
     v.object({ status: v.literal("not_found") }),
@@ -110,8 +145,11 @@ export const prepareConfirmationResend = internalMutation({
     }
 
     await ctx.db.patch(subscriber._id, {
-      confirmationTokenHash: args.confirmationTokenHash,
-      confirmationExpiresAt: args.confirmationExpiresAt,
+      status: "active",
+      confirmationTokenHash: undefined,
+      confirmationExpiresAt: undefined,
+      unsubscribedAt: undefined,
+      subscribedAt: Date.now(),
       updatedAt: Date.now(),
     });
 

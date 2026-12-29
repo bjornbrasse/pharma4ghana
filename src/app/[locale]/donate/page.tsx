@@ -4,7 +4,7 @@ import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import DonateForm from "@/components/donate-form";
-import { monthlyDonationFunctionAvailable, paymentFunctionAvailable } from "@/lib/payment-config";
+import { getStripePublicConfig } from "@/lib/stripe-config";
 
 export async function generateMetadata({
   params,
@@ -27,13 +27,13 @@ export default async function DonatePage({
   const { locale } = await params;
   const { status } = await searchParams;
   setRequestLocale(locale);
+  const stripeConfig = getStripePublicConfig();
 
-  if (process.env.NODE_ENV === "production" && !paymentFunctionAvailable) {
+  if (process.env.NODE_ENV === "production" && !stripeConfig.enabled) {
     redirect(`/${locale}`);
   }
 
   const t = await getTranslations({ locale, namespace: "donate" });
-  const stripeEnabled = Boolean(process.env.STRIPE_SECRET_KEY);
   const trustItems = [
     { key: "education", icon: GraduationCap },
     { key: "healthcare", icon: HandHeart },
@@ -80,8 +80,9 @@ export default async function DonatePage({
           <div className="rounded-3xl border border-gray-100 bg-white p-3 shadow-xl shadow-slate-900/5 sm:p-4">
             <DonateForm
               locale={locale}
-              enabled={paymentFunctionAvailable && stripeEnabled}
-              monthlyEnabled={monthlyDonationFunctionAvailable}
+              enabled={stripeConfig.enabled && stripeConfig.configured}
+              monthlyEnabled={Boolean(stripeConfig.donations.monthly)}
+              monthlyAmounts={stripeConfig.donations.monthly?.amounts ?? []}
             />
           </div>
 

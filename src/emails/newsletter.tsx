@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import { Button, Heading, Hr, Img, Link, Section, Text } from "@react-email/components";
 import { render } from "@react-email/render";
 import matter from "gray-matter";
@@ -127,15 +128,9 @@ export function NewsletterEmail({ locale, markdown, unsubscribeUrl }: Newsletter
           ? "U ontvangt deze e-mail omdat u bent ingeschreven voor onze nieuwsbrief."
           : "You received this email because you subscribed to our newsletter."
       }
+      unsubscribeUrl={unsubscribeUrl}
     >
       <NewsletterMarkdown markdown={parsed.content} locale={locale} />
-      <Hr style={divider} />
-      <Text style={unsubscribeText}>
-        {locale === "nl" ? "Geen nieuwsbrieven meer ontvangen?" : "No longer want our newsletter?"}{" "}
-        <Link href={unsubscribeUrl} style={link}>
-          {locale === "nl" ? "Uitschrijven" : "Unsubscribe"}
-        </Link>
-      </Text>
     </P4gEmail>
   );
 }
@@ -233,10 +228,3 @@ const missingBlog = {
   backgroundColor: "#fff5f5",
 };
 const missingBlogText = { margin: "0", color: "#9f2727", fontSize: "13px" };
-const unsubscribeText = {
-  margin: "0",
-  color: muted,
-  fontSize: "11px",
-  lineHeight: "18px",
-  textAlign: "center" as const,
-};

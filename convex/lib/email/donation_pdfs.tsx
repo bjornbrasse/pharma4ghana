@@ -12,6 +12,7 @@ import {
   renderToBuffer,
 } from "@react-pdf/renderer";
 import type React from "react";
+import { organization } from "../../../src/lib/organization";
 
 export type DonationPdfLocale = "en" | "nl";
 export type DonationPdfFrequency = "monthly" | "once";
@@ -36,8 +37,9 @@ export type AnnualDonationPdfInput = {
   donations: Array<{ paidAt: number; amount: number; currency: string }>;
 };
 
-const organizationName = "Stichting Pharma4Ghana";
-const registration = "[KvK-nummer] / [RSIN]";
+const organizationName = organization.name;
+const registration = `${organization.registrationNumber} / ${organization.rsin}`;
+const logoUrl = `https://pharma4ghana.com${organization.logoPath}`;
 const green = "#006b4f";
 const paleGreen = "#edf8f3";
 const ink = "#263746";
@@ -56,13 +58,7 @@ const styles = StyleSheet.create({
   brandMark: {
     width: 44,
     height: 44,
-    borderRadius: 6,
-    backgroundColor: green,
-    color: "#ffffff",
-    fontFamily: "Helvetica-Bold",
-    fontSize: 15,
-    textAlign: "center",
-    paddingTop: 14,
+    objectFit: "contain",
     marginRight: 12,
   },
   brandName: { fontFamily: "Helvetica-Bold", fontSize: 10 },
@@ -254,7 +250,7 @@ function addMonth(timestamp: number) {
 function Brand() {
   return (
     <View style={styles.brand}>
-      <Text style={styles.brandMark}>P4G</Text>
+      <Image src={logoUrl} style={styles.brandMark} />
       <View>
         <Text style={styles.brandName}>Pharma4Ghana</Text>
         <Text style={styles.brandTagline}>Supporting pharmacy education in Ghana</Text>
@@ -340,7 +336,7 @@ export function renderSuccessPageDonationPdf(
             <View style={successStyles.identity}>
               {/* Image from PDF-rendered content, not a standard HTML image */}
               {/* eslint-disable-next-line jsx-a11y/alt-text */}
-              <Image src="https://pharma4ghana.com/images/logo.png" style={successStyles.logo} />
+              <Image src={logoUrl} style={successStyles.logo} />
               <View>
                 <Text style={successStyles.receiptTitle}>
                   {dutch ? "Donatiebewijs" : "Donation receipt"}
@@ -366,8 +362,11 @@ export function renderSuccessPageDonationPdf(
               <Text style={successStyles.addressLine}>1234 Vught</Text>
               <Text style={successStyles.addressLine}>Netherlands</Text>
               <Text style={successStyles.addressLine}>contact@pharma4ghana.com</Text>
-              <SuccessDetailRow label={dutch ? "KvK-nummer" : "KvK number"} value="KvK number" />
-              <SuccessDetailRow label="RSIN" value="RSIN number" last />
+              <SuccessDetailRow
+                label={dutch ? "KvK-nummer" : "KvK number"}
+                value={organization.registrationNumber}
+              />
+              <SuccessDetailRow label="RSIN" value={organization.rsin} last />
             </View>
             <View style={successStyles.party}>
               <Text style={successStyles.sectionTitle}>{dutch ? "Donateur" : "Donor"}</Text>

@@ -14,6 +14,7 @@ const schema = defineSchema({
   contact: defineTable({
     email: v.string(),
     name: v.optional(v.string()),
+    salutation: v.optional(v.union(v.literal("mr"), v.literal("mrs"), v.literal("other"))),
     locale: v.optional(locale),
     address: v.optional(address),
     firstSource: v.union(v.literal("contact"), v.literal("newsletter"), v.literal("stripe")),

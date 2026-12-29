@@ -13,7 +13,14 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { type SubmitEventHandler, useEffect, useRef, useState, useTransition } from "react";
+import {
+  type SubmitEventHandler,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { donationOptions, type DonationPurpose } from "@/lib/donation-options";
 import { donationCheckoutSchema, donationSchema, type DonationInput } from "@/lib/donation-schema";
 
@@ -38,29 +45,70 @@ const OPTIONS = [
   },
 ] as const;
 
+const SALUTATIONS = ["mr", "mrs", "other"] as const;
+
 type Frequency = DonationInput["frequency"];
-type Selection = (typeof OPTIONS)[number]["amount"] | "custom" | null;
+type Selection = number | "custom" | null;
 
 interface DonateFormProps {
   locale: string;
   enabled: boolean;
   monthlyEnabled: boolean;
+  monthlyAmounts: readonly number[];
 }
 
-export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFormProps) {
+export default function DonateForm({
+  locale,
+  enabled,
+  monthlyEnabled,
+  monthlyAmounts,
+}: DonateFormProps) {
   const t = useTranslations("donate");
-  const [frequency, setFrequency] = useState<Frequency>(monthlyEnabled ? "monthly" : "once");
+  const [frequency, setFrequency] = useState<Frequency | null>(monthlyEnabled ? "monthly" : "once");
   const [selection, setSelection] = useState<Selection>(null);
   const [customAmount, setCustomAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [checkoutDonation, setCheckoutDonation] = useState<DonationInput | null>(null);
   const [donorName, setDonorName] = useState("");
+  const [donorSalutation, setDonorSalutation] = useState<(typeof SALUTATIONS)[number]>("other");
   const [donorEmail, setDonorEmail] = useState("");
   const [confirmEmail, setConfirmEmail] = useState("");
   const [newsletterOptIn, setNewsletterOptIn] = useState(true);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const cardRefs = useRef(new Map<DonationPurpose, HTMLLabelElement>());
+  const previousCardPositions = useRef<Map<DonationPurpose, DOMRect> | null>(null);
+
+  useLayoutEffect(() => {
+    const positions = previousCardPositions.current;
+    previousCardPositions.current = null;
+    if (
+      frequency === null ||
+      !positions ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    for (const [key, previous] of positions) {
+      const card = cardRefs.current.get(key);
+      if (!card) {
+        continue;
+      }
+      for (const animation of card.getAnimations()) {
+        animation.cancel();
+      }
+      const current = card.getBoundingClientRect();
+      const x = previous.x - current.x;
+      const y = previous.y - current.y;
+      if (x !== 0 || y !== 0) {
+        card.animate(
+          [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
+          { duration: 300, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+        );
+      }
+    }
+  }, [frequency]);
 
   useEffect(() => {
     if (!checkoutDonation) {
@@ -81,17 +129,38 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
     selection === "custom" ? Number(customAmount) : selection === null ? Number.NaN : selection;
   const periodLabel = frequency === "monthly" ? t("form.perMonth") : t("form.oneTime");
   const submitAmount = Number.isFinite(selectedAmount) ? selectedAmount : 0;
+  const pictureOptions = OPTIONS.map((option, index) => ({
+    ...option,
+    amount: frequency === "monthly" ? monthlyAmounts[index + 1] : option.amount,
+  }));
   const purpose: DonationPurpose | null =
     selection === "custom"
       ? "custom"
-      : (OPTIONS.find((option) => option.amount === selection)?.key ?? null);
+      : (pictureOptions.find((option) => option.amount === selection)?.key ??
+        (frequency === "monthly" && selection !== null ? "custom" : null));
+  const monthlyIntroAmount = monthlyAmounts[0];
   const shouldPulse =
     enabled &&
     !isPending &&
+    (frequency !== "monthly" || monthlyAmounts.includes(selectedAmount)) &&
     donationSchema.safeParse({ amount: selectedAmount, frequency, locale, purpose }).success;
 
   function selectFrequency(nextFrequency: Frequency) {
+    previousCardPositions.current = new Map(
+      Array.from(cardRefs.current, ([key, card]) => [key, card.getBoundingClientRect()]),
+    );
     setFrequency(nextFrequency);
+    if (
+      (nextFrequency === "monthly" &&
+        (selection === "custom" ||
+          (typeof selection === "number" && !monthlyAmounts.includes(selection)))) ||
+      (nextFrequency === "once" &&
+        typeof selection === "number" &&
+        !OPTIONS.some((option) => option.amount === selection))
+    ) {
+      setSelection(null);
+      setCustomAmount("");
+    }
     setError(null);
   }
 
@@ -106,6 +175,10 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
   function getSubmitLabel() {
     if (isPending) {
       return t("form.processing");
+    }
+
+    if (frequency === null) {
+      return t("form.submit.selectFrequency");
     }
 
     if (selection === null) {
@@ -130,7 +203,10 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
       purpose,
     });
 
-    if (!parsedDonation.success) {
+    if (
+      !parsedDonation.success ||
+      (frequency === "monthly" && !monthlyAmounts.includes(selectedAmount))
+    ) {
       setError(t("form.validation"));
       return;
     }
@@ -150,6 +226,7 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
     const parsedCheckout = donationCheckoutSchema.safeParse({
       ...checkoutDonation,
       donorName,
+      donorSalutation,
       donorEmail,
       confirmEmail,
       newsletterOptIn,
@@ -191,6 +268,7 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
           throw new Error("The checkout tab was closed.");
         }
         checkoutTab.location.replace(data.url);
+        setCheckoutDonation(null);
       } catch {
         checkoutTab.close();
         setCheckoutError(t("form.genericError"));
@@ -212,10 +290,11 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
               className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.75rem)/2)] rounded-xl bg-ghana-green shadow-sm transition-transform duration-300 ease-in-out motion-reduce:transition-none"
               style={{
                 transform:
-                  frequency === "once" ? "translateX(calc(100% + 0.25rem))" : "translateX(0)",
+                  frequency === "monthly" ? "translateX(calc(100% + 0.25rem))" : "translateX(0)",
+                opacity: frequency === null ? 0 : 1,
               }}
             />
-            {(["monthly", "once"] as const).map((value) => {
+            {(["once", "monthly"] as const).map((value) => {
               const active = frequency === value;
               const Icon = value === "monthly" ? CalendarDays : Heart;
 
@@ -247,19 +326,81 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
 
         <div className="px-1 pb-1 pt-5 sm:px-0">
           <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-            {t(`form.heading.${frequency}`)}
+            {t(`form.heading.${frequency ?? "once"}`)}
           </h2>
           <p className="mt-1 text-sm text-slate-500">{t("form.subtitle")}</p>
         </div>
 
         <fieldset className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           <legend className="sr-only">{t("form.presetLabel")}</legend>
-          {OPTIONS.map(({ key, amount, image, icon: Icon }) => {
+          {frequency === "monthly" && monthlyIntroAmount !== undefined ? (
+            <label
+              key="monthly-intro"
+              data-testid="donation-card-monthly-intro"
+              className={[
+                "relative flex cursor-pointer flex-col rounded-2xl border bg-white p-2 shadow-sm transition",
+                selection === monthlyIntroAmount
+                  ? "z-10 scale-[1.025] border-ghana-green shadow-xl shadow-ghana-green/15 ring-1 ring-ghana-green"
+                  : "border-gray-200 hover:border-ghana-green/60",
+              ].join(" ")}
+            >
+              <input
+                type="radio"
+                name="donation-amount"
+                value={monthlyIntroAmount}
+                checked={selection === monthlyIntroAmount}
+                onChange={() => selectAmount(monthlyIntroAmount)}
+                className="sr-only"
+              />
+              <div className="relative grid h-28 place-items-center overflow-hidden rounded-xl bg-linear-to-br from-emerald-200 via-lime-100 to-amber-200 sm:h-32 lg:h-28">
+                <span className="grid size-14 place-items-center rounded-full bg-white text-ghana-green shadow-sm ring-1 ring-emerald-100">
+                  <CalendarDays className="size-8" strokeWidth={1.7} aria-hidden="true" />
+                </span>
+                {selection === monthlyIntroAmount ? (
+                  <span className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-ghana-green text-sm font-bold text-white ring-2 ring-white">
+                    ✓
+                  </span>
+                ) : null}
+              </div>
+              <span className="mt-2 text-sm font-extrabold text-slate-900">
+                {t("frequency.monthly.title")}
+              </span>
+              <span className="mt-0.5 min-h-12 text-xs leading-4 text-slate-500">
+                {t("frequency.monthly.subtitle")}
+              </span>
+              <span
+                className={[
+                  "mt-auto rounded-xl border px-2.5 py-2 text-sm font-bold",
+                  selection === monthlyIntroAmount
+                    ? "border-emerald-100 bg-emerald-50 text-ghana-green"
+                    : "border-gray-200 text-slate-700",
+                ].join(" ")}
+              >
+                € {monthlyIntroAmount}{" "}
+                <span className="text-xs font-medium">{t("form.perMonth")}</span>
+                <span className="block text-[11px] font-normal text-slate-500">
+                  {t("form.perYear", { amount: monthlyIntroAmount * 12 })}
+                </span>
+              </span>
+            </label>
+          ) : null}
+          {pictureOptions.map(({ key, amount, image, icon: Icon }) => {
+            if (amount === undefined) {
+              return null;
+            }
             const selected = selection === amount;
 
             return (
               <label
                 key={key}
+                data-testid={`donation-card-${key}`}
+                ref={(card) => {
+                  if (card) {
+                    cardRefs.current.set(key, card);
+                  } else {
+                    cardRefs.current.delete(key);
+                  }
+                }}
                 className={[
                   "relative flex cursor-pointer flex-col rounded-2xl border bg-white p-2 shadow-sm transition",
                   selected
@@ -319,72 +460,76 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
             );
           })}
 
-          <label
-            className={[
-              "relative flex cursor-pointer flex-col rounded-2xl border bg-white p-2 shadow-sm transition",
-              selection === "custom"
-                ? "z-10 scale-[1.025] border-ghana-green shadow-xl shadow-ghana-green/15 ring-1 ring-ghana-green"
-                : "border-gray-200 hover:border-ghana-green/60",
-            ].join(" ")}
-          >
-            <input
-              type="radio"
-              name="donation-amount"
-              value="custom"
-              checked={selection === "custom"}
-              onChange={() => selectAmount("custom")}
-              className="sr-only"
-            />
-            <div className="relative grid h-28 place-items-center overflow-hidden rounded-xl bg-linear-to-br from-emerald-200 via-lime-100 to-amber-200 sm:h-32 lg:h-28">
-              <span className="grid size-14 place-items-center rounded-full bg-white text-ghana-green shadow-sm ring-1 ring-emerald-100">
-                <HandHeart className="size-8" strokeWidth={1.7} aria-hidden="true" />
+          {frequency !== "monthly" ? (
+            <label
+              key="variable"
+              data-testid="donation-card-variable"
+              className={[
+                "relative flex cursor-pointer flex-col rounded-2xl border bg-white p-2 shadow-sm transition",
+                selection === "custom"
+                  ? "z-10 scale-[1.025] border-ghana-green shadow-xl shadow-ghana-green/15 ring-1 ring-ghana-green"
+                  : "border-gray-200 hover:border-ghana-green/60",
+              ].join(" ")}
+            >
+              <input
+                type="radio"
+                name="donation-amount"
+                value="custom"
+                checked={selection === "custom"}
+                onChange={() => selectAmount("custom")}
+                className="sr-only"
+              />
+              <div className="relative grid h-28 place-items-center overflow-hidden rounded-xl bg-linear-to-br from-emerald-200 via-lime-100 to-amber-200 sm:h-32 lg:h-28">
+                <span className="grid size-14 place-items-center rounded-full bg-white text-ghana-green shadow-sm ring-1 ring-emerald-100">
+                  <HandHeart className="size-8" strokeWidth={1.7} aria-hidden="true" />
+                </span>
+                {selection === "custom" ? (
+                  <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-ghana-green text-sm font-bold text-white ring-2 ring-white">
+                    ✓
+                  </span>
+                ) : null}
+              </div>
+              <span className="mt-2 block text-sm font-extrabold text-slate-900">
+                {t("options.custom.title")}
+              </span>
+              <span className="mt-0.5 min-h-12 text-xs leading-4 text-slate-500">
+                {t("options.custom.body")}
               </span>
               {selection === "custom" ? (
-                <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-ghana-green text-sm font-bold text-white ring-2 ring-white">
-                  ✓
+                <div className="relative mt-auto">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-600">
+                    €
+                  </span>
+                  <input
+                    id="custom-donation-amount"
+                    type="number"
+                    min="5"
+                    max="1000"
+                    step="1"
+                    inputMode="numeric"
+                    value={customAmount}
+                    onChange={(event) => {
+                      setCustomAmount(event.target.value);
+                      setError(null);
+                    }}
+                    onClick={(event) => event.stopPropagation()}
+                    placeholder={t("form.customPlaceholder")}
+                    aria-label={t("form.customLabel")}
+                    className="w-full rounded-xl border border-ghana-green bg-emerald-50 py-2 pl-7 pr-2 text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-ghana-green/20"
+                    // biome-ignore lint/a11y/noAutofocus: Fine for now...
+                    autoFocus
+                  />
+                </div>
+              ) : (
+                <span className="mt-auto rounded-xl border border-gray-200 px-2.5 py-2 text-sm font-bold text-slate-700">
+                  {t("form.otherAmount")}
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    {t("form.customRange")}
+                  </span>
                 </span>
-              ) : null}
-            </div>
-            <span className="mt-2 block text-sm font-extrabold text-slate-900">
-              {t("options.custom.title")}
-            </span>
-            <span className="mt-0.5 min-h-12 text-xs leading-4 text-slate-500">
-              {t("options.custom.body")}
-            </span>
-            {selection === "custom" ? (
-              <div className="relative mt-auto">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-600">
-                  €
-                </span>
-                <input
-                  id="custom-donation-amount"
-                  type="number"
-                  min="5"
-                  max="1000"
-                  step="1"
-                  inputMode="numeric"
-                  value={customAmount}
-                  onChange={(event) => {
-                    setCustomAmount(event.target.value);
-                    setError(null);
-                  }}
-                  onClick={(event) => event.stopPropagation()}
-                  placeholder={t("form.customPlaceholder")}
-                  aria-label={t("form.customLabel")}
-                  className="w-full rounded-xl border border-ghana-green bg-emerald-50 py-2 pl-7 pr-2 text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-ghana-green/20"
-                  // biome-ignore lint/a11y/noAutofocus: Fine for now...
-                  autoFocus
-                />
-              </div>
-            ) : (
-              <span className="mt-auto rounded-xl border border-gray-200 px-2.5 py-2 text-sm font-bold text-slate-700">
-                {t("form.otherAmount")}
-                <span className="block text-[11px] font-normal text-slate-500">
-                  {t("form.customRange")}
-                </span>
-              </span>
-            )}
-          </label>
+              )}
+            </label>
+          ) : null}
         </fieldset>
 
         {error ? (
@@ -404,7 +549,7 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
 
         <button
           type="submit"
-          disabled={selection === null || !enabled || isPending}
+          disabled={frequency === null || selection === null || !enabled || isPending}
           className={[
             "mx-auto mt-5 flex w-full max-w-sm items-center justify-center gap-3 rounded-full bg-ghana-green px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-ghana-green-dark disabled:cursor-not-allowed disabled:bg-gray-400 hover:cursor-pointer",
             shouldPulse
@@ -433,7 +578,7 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
             role="dialog"
             aria-modal="true"
             aria-labelledby="donation-checkout-title"
-            className="relative w-full max-w-lg overflow-hidden rounded-lg bg-white shadow-2xl"
+            className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-2xl"
           >
             <div className="border-b border-emerald-100 bg-emerald-50 px-6 py-5 pr-16">
               <p className="text-xs font-bold uppercase text-ghana-green">
@@ -467,6 +612,27 @@ export default function DonateForm({ locale, enabled, monthlyEnabled }: DonateFo
                   required
                 />
               </label>
+              <label className="block text-sm font-bold text-slate-800">
+                {t("checkout.salutation.label")}
+                <select
+                  autoComplete="honorific-prefix"
+                  value={donorSalutation}
+                  onChange={(event) => {
+                    const salutation = SALUTATIONS.find((value) => value === event.target.value);
+                    if (salutation) {
+                      setDonorSalutation(salutation);
+                    }
+                  }}
+                  className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-3 font-normal outline-none transition focus:border-ghana-green focus:ring-2 focus:ring-ghana-green/15"
+                >
+                  {SALUTATIONS.map((salutation) => (
+                    <option key={salutation} value={salutation}>
+                      {t(`checkout.salutation.${salutation}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
               <label className="block text-sm font-bold text-slate-800">
                 {t("checkout.email")}
                 <input

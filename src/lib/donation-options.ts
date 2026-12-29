@@ -1,23 +1,19 @@
 export const donationProducts = [
   {
     purpose: "materials",
-    amount: 10,
-    stripeProductId: "prod_VQD6H1KreEXuxe",
+    amount: 25,
   },
   {
     purpose: "computer",
-    amount: 25,
-    stripeProductId: "prod_VQD8ppvD8w0QDA",
+    amount: 50,
   },
   {
     purpose: "student",
-    amount: 40,
-    stripeProductId: "prod_VQDANH8xfnZjUt",
+    amount: 100,
   },
   {
     purpose: "custom",
     amount: null,
-    stripeProductId: "prod_VQ7q4uWIuTJeNR",
   },
 ] as const;
 
@@ -30,11 +26,3 @@ type DonationOptions = {
 export const donationOptions = Object.fromEntries(
   donationProducts.map(({ purpose, ...product }) => [purpose, product]),
 ) as DonationOptions;
-
-export function getDonationPurposeForProduct(productId: string, originalPurpose?: string) {
-  return (
-    donationProducts.find((product) => product.stripeProductId === productId)?.purpose ??
-    originalPurpose ??
-    "custom"
-  );
-}

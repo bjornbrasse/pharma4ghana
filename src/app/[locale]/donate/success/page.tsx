@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { organization } from "@/lib/organization";
 import {
   DonationReceiptError,
   formatDonationAmount,
@@ -81,10 +82,10 @@ export default async function DonateSuccessPage({
           <header className="flex flex-col gap-6 border-b border-gray-200 p-6 sm:flex-row sm:items-start sm:justify-between sm:p-8">
             <div className="flex items-center gap-4">
               <Image
-                src="/images/logo.png"
+                src={organization.logoPath}
                 alt="Pharma4Ghana"
                 width={72}
-                height={80}
+                height={72}
                 className="h-16 w-auto object-contain"
               />
               <div>

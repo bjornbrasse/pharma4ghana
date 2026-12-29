@@ -11,28 +11,46 @@ import {
   renderAnnualDonationOverviewPdf,
   renderMonthlyDonationPdf,
   renderOneTimeDonationPdf,
+  renderSuccessPageDonationPdf,
 } from "../../convex/lib/email/donation_pdfs";
+import { extractReceiptPdfText } from "../fixtures/receipt-pdf";
 import schema from "../../convex/schema";
-import { donationOptions, getDonationPurposeForProduct } from "../../src/lib/donation-options";
+import { getStripeClient } from "../../convex/lib/stripe";
+import {
+  getStripeConfig,
+  getStripePublicConfig,
+  stripeProducts,
+} from "../../src/lib/stripe-products";
 
 const receiptEmails: string[] = [];
+const notificationEmails: string[] = [];
+const donationEmailArgs = {
+  donationId: v.id("donation"),
+  email: v.string(),
+  name: v.optional(v.string()),
+  locale: v.union(v.literal("en"), v.literal("nl")),
+  frequency: v.union(v.literal("monthly"), v.literal("once")),
+  amount: v.number(),
+  currency: v.string(),
+  paidAt: v.number(),
+  paymentReference: v.string(),
+  subscriptionReference: v.optional(v.string()),
+  testMode: v.optional(v.boolean()),
+};
 const emailModule = {
   sendDonationReceipt: serverModule.internalAction({
-    args: {
-      donationId: v.id("donation"),
-      email: v.string(),
-      name: v.optional(v.string()),
-      locale: v.union(v.literal("en"), v.literal("nl")),
-      frequency: v.union(v.literal("monthly"), v.literal("once")),
-      amount: v.number(),
-      currency: v.string(),
-      paidAt: v.number(),
-      paymentReference: v.string(),
-      subscriptionReference: v.optional(v.string()),
-    },
+    args: donationEmailArgs,
     returns: v.null(),
     handler: async (_ctx, args) => {
       receiptEmails.push(args.paymentReference);
+      return null;
+    },
+  }),
+  sendDonationNotification: serverModule.internalAction({
+    args: donationEmailArgs,
+    returns: v.null(),
+    handler: async (_ctx, args) => {
+      notificationEmails.push(args.paymentReference);
       return null;
     },
   }),
@@ -57,9 +75,95 @@ const subscription = {
   amount: 2500,
   currency: "eur",
   stripePriceId: "price_25",
-  stripeProductId: donationOptions.custom.stripeProductId,
+  stripeProductId: "prod_monthly",
   quantity: 1,
 };
+
+for (const environment of ["development", "test", "production"]) {
+  test(`Stripe configuration selects ${environment} prices and omits disabled monthly donations`, () => {
+    const overrides = {
+      NODE_ENV: environment,
+      NEXT_PUBLIC_DONATIONS_ENABLED: "true",
+      NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED: "true",
+    };
+    const previous = Object.fromEntries(
+      Object.keys(overrides).map((name) => [name, process.env[name]]),
+    );
+    Object.assign(process.env, overrides);
+    const products = environment === "production" ? stripeProducts.production : stripeProducts.test;
+    try {
+      for (const monthly of ["true", "false", "yes", undefined]) {
+        if (monthly === undefined) {
+          delete process.env.NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED;
+        } else {
+          process.env.NEXT_PUBLIC_MONTHLY_DONATIONS_ENABLED = monthly;
+        }
+        const config = getStripeConfig();
+        expect(config.enabled).toBe(true);
+        expect(config.currency).toBe("eur");
+        expect(Object.keys(config.donations)).toEqual(
+          monthly === "true" ? ["single", "monthly"] : ["single"],
+        );
+        expect(config.donations.single).toEqual({
+          frequency: "once",
+          ...products.single,
+        });
+        if (monthly === "true") {
+          expect(config.donations.monthly).toEqual({
+            frequency: "monthly",
+            ...products.monthly,
+          });
+        }
+        expect(getStripePublicConfig().donations.monthly?.amounts).toEqual(
+          monthly === "true" ? [5, 10, 25, 50] : undefined,
+        );
+      }
+      process.env.NEXT_PUBLIC_DONATIONS_ENABLED = "false";
+      expect(getStripeConfig().enabled).toBe(false);
+    } finally {
+      for (const [name, value] of Object.entries(previous)) {
+        if (value === undefined) {
+          delete process.env[name];
+        } else {
+          process.env[name] = value;
+        }
+      }
+    }
+  });
+}
+
+test("Stripe clients use the supplied configuration instead of rereading the environment", () => {
+  const previousSecret = process.env.STRIPE_SECRET_KEY;
+  const previousWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  try {
+    process.env.STRIPE_SECRET_KEY = "sk_test_configuration_snapshot";
+    process.env.STRIPE_WEBHOOK_SECRET = "whsec_configuration_snapshot";
+    const config = getStripeConfig();
+    const publicConfig = getStripePublicConfig();
+    expect(publicConfig).not.toHaveProperty("secretKey");
+    expect(publicConfig).not.toHaveProperty("webhookSecret");
+    expect(publicConfig.donations.single).toEqual({ frequency: "once" });
+    expect(JSON.stringify(publicConfig.donations)).not.toContain('"productId"');
+    expect(JSON.stringify(publicConfig.donations)).not.toContain('"prices"');
+    expect(JSON.stringify(publicConfig)).not.toContain("sk_test_configuration_snapshot");
+    expect(JSON.stringify(publicConfig)).not.toContain("whsec_configuration_snapshot");
+    delete process.env.STRIPE_SECRET_KEY;
+    expect(() => getStripeClient(config)).not.toThrow();
+    expect(getStripeConfig().configured).toBe(false);
+    expect(() => getStripeClient(getStripeConfig())).toThrow("Missing STRIPE_SECRET_KEY");
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_SECRET_KEY;
+    } else {
+      process.env.STRIPE_SECRET_KEY = previousSecret;
+    }
+    if (previousWebhookSecret === undefined) {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    } else {
+      process.env.STRIPE_WEBHOOK_SECRET = previousWebhookSecret;
+    }
+  }
+});
 
 test("Stripe actions load without a key and report missing configuration when called", async () => {
   const previousSecret = process.env.STRIPE_SECRET_KEY;
@@ -130,6 +234,7 @@ test("prepares a donation contact and newsletter subscriber before Stripe checko
       email: "Donor@Example.com",
       name: "Test Donor",
       locale: "nl",
+      salutation: "mr",
       newsletterOptIn: true,
     });
     const [contact, subscribers] = await t.run(async (ctx) =>
@@ -146,7 +251,9 @@ test("prepares a donation contact and newsletter subscriber before Stripe checko
       email: "donor@example.com",
       name: "Test Donor",
       locale: "nl",
+      salutation: "mr",
     });
+    expect(contact?.address).toBeUndefined();
     expect(subscribers).toHaveLength(1);
     expect(subscribers[0]).toMatchObject({
       status: "pending",
@@ -161,7 +268,7 @@ test("prepares a donation contact and newsletter subscriber before Stripe checko
   }
 });
 
-test("handles newsletter confirmation, duplicate requests, unsubscribe, and resubscribe", async () => {
+test("supports legacy newsletter confirmation, duplicate requests, and expired tokens", async () => {
   const t = convexTest(schema, modules);
   const previousSecret = process.env.CONVEX_SYNC_SECRET;
   process.env.CONVEX_SYNC_SECRET = "test-sync-secret";
@@ -262,21 +369,20 @@ test("handles newsletter confirmation, duplicate requests, unsubscribe, and resu
   }
 });
 
-test("portal product changes override stale checkout metadata in contact subscription history", async () => {
+test("versions purpose changes for prices sharing the monthly donation product", async () => {
   const t = convexTest(schema, modules);
   await seedCheckoutContact(t);
   const contactId = await t.mutation(internal.contactSubscription.syncSubscription, {
     ...subscription,
     purpose: "student",
-    amount: 4000,
-    stripeProductId: donationOptions.student.stripeProductId,
+    amount: 5000,
   });
-  const product = donationOptions.custom.stripeProductId;
+  const product = subscription.stripeProductId;
   await t.mutation(internal.contactSubscription.syncSubscription, {
     ...subscription,
     stripeEventId: "evt_portal_product_change",
     stripeEventCreatedAt: 2000,
-    purpose: getDonationPurposeForProduct(product, "student"),
+    purpose: "custom",
     stripeProductId: product,
     amount: 1000,
     stripePriceId: "price_custom_10",
@@ -294,7 +400,6 @@ test("portal product changes override stale checkout metadata in contact subscri
     amount: 1000,
     stripeProductId: product,
   });
-  expect(getDonationPurposeForProduct("legacy_product", "student")).toBe("student");
 });
 
 test("versions each monthly subscription without duplicate or stale rows", async () => {
@@ -414,8 +519,9 @@ test("invoice payments do not replace the recurring amount or subscription statu
   expect(donation).toMatchObject({ contactId, amount: 500 });
 });
 
-test("a paid donation schedules exactly one receipt email", async () => {
+test("a paid donation schedules exactly one receipt and one sponsor notification", async () => {
   receiptEmails.length = 0;
+  notificationEmails.length = 0;
   const t = convexTest(schema, modules);
   const contactId = await seedCheckoutContact(t, "donor@example.com", true);
   const payment = {
@@ -448,20 +554,28 @@ test("a paid donation schedules exactly one receipt email", async () => {
     status: "pending",
     consentedAt: expect.any(Number),
   });
-  expect(scheduledFunctions).toHaveLength(1);
-  expect(scheduledFunctions[0]?.args[0]).toMatchObject({
-    email: payment.email,
-    frequency: payment.frequency,
-    paymentReference: payment.stripePaymentIntentId,
-  });
+  expect(scheduledFunctions).toHaveLength(2);
+  for (const scheduled of scheduledFunctions) {
+    expect(scheduled.args[0]).toMatchObject({
+      email: payment.email,
+      frequency: payment.frequency,
+      paymentReference: payment.stripePaymentIntentId,
+    });
+  }
   await expect
     .poll(() => receiptEmails.filter((reference) => reference === "pi_receipt"))
+    .toEqual(["pi_receipt"]);
+  await expect
+    .poll(() => notificationEmails.filter((reference) => reference === "pi_receipt"))
     .toEqual(["pi_receipt"]);
   await t.finishInProgressScheduledFunctions();
   const finishedFunctions = await t.run((ctx) =>
     ctx.db.system.query("_scheduled_functions").collect(),
   );
-  expect(finishedFunctions[0]?.state).toEqual({ kind: "success" });
+  expect(finishedFunctions.map((scheduled) => scheduled.state)).toEqual([
+    { kind: "success" },
+    { kind: "success" },
+  ]);
 });
 
 test("a paid webhook cannot create a contact that skipped checkout", async () => {
@@ -483,7 +597,7 @@ test("a paid webhook cannot create a contact that skipped checkout", async () =>
   expect(contacts).toHaveLength(0);
 });
 
-test("renders all three donation PDF templates", async () => {
+test("renders donation PDF templates with the registered foundation details and logo", async () => {
   const receipt = {
     locale: "nl" as const,
     receiptNumber: "P4G-2026-EX-0001",
@@ -498,6 +612,7 @@ test("renders all three donation PDF templates", async () => {
   const pdfs = [
     await renderOneTimeDonationPdf(receipt),
     await renderMonthlyDonationPdf(receipt),
+    await renderSuccessPageDonationPdf(receipt, "once"),
     await renderAnnualDonationOverviewPdf({
       locale: "nl",
       year: 2026,
@@ -510,5 +625,10 @@ test("renders all three donation PDF templates", async () => {
   for (const pdf of pdfs) {
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
     expect(pdf.length).toBeGreaterThan(1_000);
+    const text = extractReceiptPdfText(pdf);
+    expect(text).toContain("42195695");
+    expect(text).toContain("8701.31.448");
+    expect(pdf.toString("latin1")).toContain("/Width 1254");
+    expect(pdf.toString("latin1")).toContain("/Height 1254");
   }
 });
