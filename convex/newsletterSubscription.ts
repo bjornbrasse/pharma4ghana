@@ -1,6 +1,6 @@
 "use node";
 
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { ConvexError, v } from "convex/values";
 import nodemailer from "nodemailer";
 import { internal } from "./_generated/api";
@@ -8,8 +8,7 @@ import type { Id } from "./_generated/dataModel";
 import { action, type ActionCtx } from "./_generated/server";
 import { assertSyncSecret, authComponent } from "./auth";
 import { getTransporter } from "./lib/email.js";
-
-const confirmationLifetimeMs = 48 * 60 * 60 * 1000;
+import { renderNewsletterWelcomeEmail } from "./lib/email/newsletter_welcome_email.js";
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -49,25 +48,18 @@ function createLifecycleUrl(siteUrl: string, path: string, token: string) {
   return url.toString();
 }
 
-async function sendConfirmationEmail(args: {
+async function sendWelcomeEmail(args: {
   email: string;
   name?: string;
   locale: "en" | "nl";
-  confirmationUrl: string;
   unsubscribeUrl: string;
 }) {
   const dutch = args.locale === "nl";
-  const firstName = args.name?.trim().split(/\s+/)[0];
   const transporter = await getTransporter();
   const subject = dutch
-    ? "Welkom - bevestig uw inschrijving voor de Pharma4Ghana-nieuwsbrief"
-    : "Welcome - confirm your Pharma4Ghana newsletter subscription";
-  const intro = dutch
-    ? `Welkom${firstName ? ` ${firstName}` : ""} bij de nieuwsbrief van Pharma4Ghana. Bevestig uw inschrijving via onderstaande link. Deze link is 48 uur geldig.`
-    : `Welcome${firstName ? ` ${firstName}` : ""} to the Pharma4Ghana newsletter. Confirm your subscription using the link below. This link is valid for 48 hours.`;
-  const cancel = dutch
-    ? "Heeft u dit niet aangevraagd? Annuleer de inschrijving."
-    : "Did not request this? Cancel the subscription.";
+    ? "Welkom bij de Pharma4Ghana-nieuwsbrief"
+    : "Welcome to the Pharma4Ghana newsletter";
+  const { html, text } = await renderNewsletterWelcomeEmail(args);
 
   const info = await transporter.sendMail({
     from:
@@ -75,16 +67,12 @@ async function sendConfirmationEmail(args: {
       process.env.SMTP_USER ??
       "Pharma4Ghana <newsletter@pharma4ghana.com>",
     to: args.email,
-    subject,
-    text: `${intro}\n\n${args.confirmationUrl}\n\n${cancel}\n${args.unsubscribeUrl}`,
-    html: `<p>${intro}</p><p><a href="${args.confirmationUrl}">${
-      dutch ? "Inschrijving bevestigen" : "Confirm subscription"
-    }</a></p><p>${cancel} <a href="${args.unsubscribeUrl}">${
-      dutch ? "Inschrijving annuleren" : "Cancel subscription"
-    }</a></p>`,
+    subject: process.env.DEV === "production" ? subject : `TEST ${subject}`,
+    html,
+    text,
   });
 
-  console.log("Newsletter confirmation sent:", info.response);
+  console.log("Newsletter welcome sent:", info.response);
   const previewUrl = nodemailer.getTestMessageUrl(info);
   if (previewUrl) {
     console.log("Preview: %s", previewUrl);
@@ -106,23 +94,19 @@ async function beginAndSendSubscription(
     throw new ConvexError("Invalid email address");
   }
 
-  const token = randomBytes(32).toString("base64url");
-  const subscription = await ctx.runMutation(internal.newsletterSubscriber.beginSubscription, {
+  const subscription = await ctx.runMutation(internal.newsletterSubscriber.subscribeImmediately, {
     syncSecret: args.syncSecret,
     email,
     name: args.name?.trim() || undefined,
     locale: args.locale,
-    confirmationTokenHash: hashToken(token),
-    confirmationExpiresAt: Date.now() + confirmationLifetimeMs,
   });
 
-  if (subscription.requiresConfirmation) {
+  if (subscription.requiresWelcome) {
     const unsubscribeToken = signUnsubscribeToken(subscription.subscriberId, args.syncSecret);
-    await sendConfirmationEmail({
+    await sendWelcomeEmail({
       email,
       name: args.name,
       locale: args.locale,
-      confirmationUrl: createLifecycleUrl(args.siteUrl, "/api/newsletter/confirm", token),
       unsubscribeUrl: createLifecycleUrl(
         args.siteUrl,
         "/api/newsletter/unsubscribe",
@@ -138,6 +122,7 @@ export const requestSubscription = action({
   args: {
     syncSecret: v.string(),
     email: v.string(),
+    name: v.optional(v.string()),
     locale: v.union(v.literal("en"), v.literal("nl")),
     siteUrl: v.string(),
   },
@@ -171,7 +156,7 @@ export const addSubscriber = action({
   },
 });
 
-export const resendConfirmation = action({
+export const resendWelcome = action({
   args: { subscriberId: v.id("newsletterSubscriber") },
   returns: v.union(v.literal("sent"), v.literal("not_found"), v.literal("not_pending")),
   handler: async (ctx, args): Promise<"sent" | "not_found" | "not_pending"> => {
@@ -186,26 +171,19 @@ export const resendConfirmation = action({
       throw new Error("Missing CONVEX_SYNC_SECRET or SITE_URL in the Convex deployment.");
     }
 
-    const token = randomBytes(32).toString("base64url");
-    const prepared = await ctx.runMutation(
-      internal.newsletterSubscriber.prepareConfirmationResend,
-      {
-        subscriberId: args.subscriberId,
-        confirmationTokenHash: hashToken(token),
-        confirmationExpiresAt: Date.now() + confirmationLifetimeMs,
-      },
-    );
+    const prepared = await ctx.runMutation(internal.newsletterSubscriber.prepareWelcomeResend, {
+      subscriberId: args.subscriberId,
+    });
 
     if (prepared.status !== "ready") {
       return prepared.status;
     }
 
     const unsubscribeToken = signUnsubscribeToken(args.subscriberId, syncSecret);
-    await sendConfirmationEmail({
+    await sendWelcomeEmail({
       email: prepared.email,
       name: prepared.name,
       locale: prepared.locale,
-      confirmationUrl: createLifecycleUrl(siteUrl, "/api/newsletter/confirm", token),
       unsubscribeUrl: createLifecycleUrl(siteUrl, "/api/newsletter/unsubscribe", unsubscribeToken),
     });
     return "sent";

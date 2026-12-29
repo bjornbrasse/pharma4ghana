@@ -1,6 +1,7 @@
 import "server-only";
 
-import { getStripeClient } from "@/lib/stripe";
+import { getStripeClient, getStripeConfig } from "@/lib/stripe";
+import { organization } from "@/lib/organization";
 
 export type DonationLocale = "en" | "nl";
 
@@ -31,13 +32,13 @@ export interface DonationReceipt {
 }
 
 const donationOrganization: DonationOrganization = {
-  name: "Stichting Pharma4Ghana",
+  name: organization.name,
   address: "Street and house number",
   postalCity: "1234 Vught",
   country: "Netherlands",
-  registrationNumber: "KvK number",
-  rsin: "RSIN number",
-  email: "contact@pharma4ghana.com",
+  registrationNumber: organization.registrationNumber,
+  rsin: organization.rsin,
+  email: organization.email,
 };
 
 const donationBeneficiary = "Pharma4Ghana - supporting pharmacy education";
@@ -83,7 +84,8 @@ export async function getDonationReceipt(
     throw new DonationReceiptError("Invalid Checkout Session ID", 400);
   }
 
-  const session = await getStripeClient().checkout.sessions.retrieve(sessionId, {
+  const stripeConfig = getStripeConfig();
+  const session = await getStripeClient(stripeConfig).checkout.sessions.retrieve(sessionId, {
     expand: ["payment_intent", "invoice"],
   });
 
@@ -98,7 +100,11 @@ export async function getDonationReceipt(
     throw new DonationReceiptError("Donation payment is not complete", 409);
   }
 
-  if (session.amount_total === null || session.amount_total <= 0 || session.currency !== "eur") {
+  if (
+    session.amount_total === null ||
+    session.amount_total <= 0 ||
+    session.currency !== stripeConfig.currency
+  ) {
     throw new DonationReceiptError("Invalid donation amount", 400);
   }
 

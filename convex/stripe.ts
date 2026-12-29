@@ -2,7 +2,7 @@
 
 import { internalAction } from "./_generated/server";
 import { v } from "convex/values";
-import { getStripeClient } from "./lib/stripe";
+import { getStripeClient, getStripeConfig } from "./lib/stripe";
 
 export const syncCustomer = internalAction({
   args: {
@@ -11,7 +11,7 @@ export const syncCustomer = internalAction({
 
   handler: async (_, { customerId }) => {
     // External Stripe API call
-    const customer = await getStripeClient().customers.retrieve(customerId, {
+    const customer = await getStripeClient(getStripeConfig()).customers.retrieve(customerId, {
       // expand: ["customer", "subscription"],
     });
 
@@ -30,7 +30,7 @@ export const processCheckout = internalAction({
 
   handler: async (_, { sessionId }) => {
     // External Stripe API call
-    const session = await getStripeClient().checkout.sessions.retrieve(sessionId, {
+    const session = await getStripeClient(getStripeConfig()).checkout.sessions.retrieve(sessionId, {
       expand: ["customer", "subscription"],
     });
 

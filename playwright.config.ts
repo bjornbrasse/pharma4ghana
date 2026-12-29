@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { stripeProducts } from "./src/lib/stripe-products";
 
 const appPort = 3100;
 const stripePort = 4100;
@@ -22,6 +23,7 @@ export default defineConfig({
   webServer: [
     {
       command: "node tests/fixtures/stripe-api.mjs",
+      env: { STRIPE_FIXTURE_PRODUCTS: JSON.stringify(stripeProducts.test) },
       url: `http://127.0.0.1:${stripePort}/health`,
       reuseExistingServer: false,
     },
@@ -43,6 +45,7 @@ export default defineConfig({
         CONVEX_SYNC_SECRET: "playwright-convex-sync-secret",
         NEXT_DIST_DIR: ".next-playwright",
         STRIPE_SECRET_KEY: "sk_test_playwright",
+        STRIPE_WEBHOOK_SECRET: "whsec_playwright_config",
         STRIPE_CUSTOMER_PORTAL_URL:
           "https://billing.stripe.com/p/login/test_eVqcN7aWnfZU0Ew8tPaR200",
         STRIPE_API_BASE: `http://127.0.0.1:${stripePort}`,

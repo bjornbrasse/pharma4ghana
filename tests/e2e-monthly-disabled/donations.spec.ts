@@ -11,7 +11,12 @@ test("offers one-time donations without exposing monthly checkout", async ({ pag
   await page.goto("/en/donate");
 
   await expect(page.getByRole("button", { name: /Monthly support/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /One-time donation/ })).toHaveCount(0);
   await expect(page.getByText("What can your donation provide?")).toBeVisible();
+  await expect(page.getByTestId("donation-card-variable")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Select a donation amount", exact: true }),
+  ).toBeDisabled();
 
   const response = await request.post("/api/donations/checkout", {
     data: {

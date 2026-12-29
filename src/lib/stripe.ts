@@ -1,20 +1,19 @@
 import "server-only";
 
 import Stripe from "stripe";
+import type { StripeConfig } from "./stripe-config";
+export { getStripeConfig } from "./stripe-config";
 
-let stripeClient: Stripe | undefined;
-
-export function getStripeClient() {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
+export function getStripeClient(config: StripeConfig) {
+  const { secretKey, apiBase } = config;
 
   if (!secretKey) {
     throw new Error("Missing STRIPE_SECRET_KEY");
   }
 
-  const apiBase = process.env.STRIPE_API_BASE;
   const apiUrl = apiBase ? new URL(apiBase) : null;
 
-  stripeClient ??= new Stripe(secretKey, {
+  return new Stripe(secretKey, {
     ...(apiUrl
       ? {
           host: apiUrl.hostname,
@@ -24,6 +23,4 @@ export function getStripeClient() {
       : {}),
     maxNetworkRetries: apiUrl ? 0 : 1,
   });
-
-  return stripeClient;
 }

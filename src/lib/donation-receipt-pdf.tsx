@@ -9,6 +9,7 @@ import {
 } from "@react-pdf/renderer";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { organization } from "@/lib/organization";
 import {
   formatDonationAmount,
   formatDonationDate,
@@ -150,14 +151,10 @@ function getLabels(locale: DonationLocale) {
 }
 
 async function getLogoDataUri() {
-  try {
-    const logoPath = join(process.cwd(), "public", "images", "logo.png");
-    const logoBuffer = await readFile(logoPath);
+  const logoPath = join(process.cwd(), "public", organization.logoPath);
+  const logoBuffer = await readFile(logoPath);
 
-    return `data:image/png;base64,${logoBuffer.toString("base64")}`;
-  } catch {
-    return null;
-  }
+  return `data:image/png;base64,${logoBuffer.toString("base64")}`;
 }
 
 export async function renderDonationReceiptPdf(receipt: DonationReceipt): Promise<Buffer> {
@@ -168,7 +165,7 @@ export async function renderDonationReceiptPdf(receipt: DonationReceipt): Promis
     <Document title={labels.title}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          {logoDataUri ? <PdfImage src={logoDataUri} style={styles.logo} /> : null}
+          <PdfImage src={logoDataUri} style={styles.logo} />
           <View style={styles.headerText}>
             <Text style={styles.title}>{labels.title}</Text>
           </View>
@@ -196,21 +193,19 @@ export async function renderDonationReceiptPdf(receipt: DonationReceipt): Promis
             <Text style={styles.label}>{labels.orgCountryLabel}</Text>
             <Text style={styles.value}>{receipt.organization.country}</Text>
           </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>{labels.orgRegistrationLabel}</Text>
+            <Text style={styles.value}>{receipt.organization.registrationNumber}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>{labels.orgTaxLabel}</Text>
+            <Text style={styles.value}>{receipt.organization.rsin}</Text>
+          </View>
           {receipt.locale === "nl" && (
-            <>
-              <View style={styles.row}>
-                <Text style={styles.label}>{labels.orgRegistrationLabel}</Text>
-                <Text style={styles.value}>{receipt.organization.registrationNumber}</Text>
-              </View>
-              <View style={styles.row}>
-                <Text style={styles.label}>{labels.orgTaxLabel}</Text>
-                <Text style={styles.value}>{receipt.organization.rsin}</Text>
-              </View>
-              <View style={styles.row}>
-                <Text style={styles.label}>ANBI-status</Text>
-                <Text style={styles.value}>Algemeen Nut Beogende Instelling (ANBI)</Text>
-              </View>
-            </>
+            <View style={styles.row}>
+              <Text style={styles.label}>ANBI-status</Text>
+              <Text style={styles.value}>Algemeen Nut Beogende Instelling (ANBI)</Text>
+            </View>
           )}
         </View>
 

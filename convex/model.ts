@@ -14,6 +14,7 @@ interface ContactAddress {
 interface ContactInput {
   email: string;
   name?: string;
+  salutation?: "mr" | "mrs" | "other";
   locale?: Locale;
   address?: ContactAddress;
   source: Source;
@@ -30,6 +31,7 @@ export async function upsertContact(ctx: MutationCtx, input: ContactInput) {
   if (existingContact) {
     await ctx.db.patch(existingContact._id, {
       ...(input.name ? { name: input.name } : {}),
+      ...(input.salutation ? { salutation: input.salutation } : {}),
       ...(input.locale ? { locale: input.locale } : {}),
       ...(input.address ? { address: input.address } : {}),
       lastSource: input.source,
@@ -42,6 +44,7 @@ export async function upsertContact(ctx: MutationCtx, input: ContactInput) {
   return ctx.db.insert("contact", {
     email,
     ...(input.name ? { name: input.name } : {}),
+    ...(input.salutation ? { salutation: input.salutation } : {}),
     ...(input.locale ? { locale: input.locale } : {}),
     ...(input.address ? { address: input.address } : {}),
     firstSource: input.source,

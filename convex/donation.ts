@@ -26,6 +26,7 @@ export const recordPaid = internalMutation({
     amount: v.number(),
     currency: v.string(),
     paidAt: v.number(),
+    testMode: v.optional(v.boolean()),
   },
   returns: v.id("donation"),
   handler: async (ctx, args) => {
@@ -96,7 +97,7 @@ export const recordPaid = internalMutation({
       updatedAt: now,
     });
 
-    await ctx.scheduler.runAfter(0, internal.email.sendDonationReceipt, {
+    const emailArgs = {
       donationId,
       email: args.email,
       name: args.name,
@@ -111,7 +112,10 @@ export const recordPaid = internalMutation({
         args.stripeCheckoutSessionId ??
         args.stripeEventId,
       subscriptionReference: args.stripeInvoiceId,
-    });
+      testMode: args.testMode,
+    };
+    await ctx.scheduler.runAfter(0, internal.email.sendDonationReceipt, emailArgs);
+    await ctx.scheduler.runAfter(0, internal.email.sendDonationNotification, emailArgs);
 
     return donationId;
   },

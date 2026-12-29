@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
+import { getStripeConfig } from "@/lib/stripe";
 
 interface FooterProps {
   locale: string;
@@ -9,7 +10,7 @@ interface FooterProps {
 export default async function Footer({ locale }: FooterProps) {
   const t = await getTranslations({ locale, namespace: "footer" });
   const nav = await getTranslations({ locale, namespace: "nav" });
-  const portalUrl = process.env.STRIPE_CUSTOMER_PORTAL_URL;
+  const portalUrl = getStripeConfig().customerPortalUrl;
 
   return (
     <footer className="bg-ghana-green text-white">

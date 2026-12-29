@@ -19,7 +19,7 @@ const statusTones = { active: "green", pending: "gold", unsubscribed: "gray" } a
 
 export default function NewsletterSubscribersTable() {
   const { results, status, loadMore } = useAdminPaginatedQuery(api.admin.listNewsletterSubscribers);
-  const resendConfirmation = useAction(api.newsletterSubscription.resendConfirmation);
+  const resendWelcome = useAction(api.newsletterSubscription.resendWelcome);
   const [sendingId, setSendingId] = useState<Id<"newsletterSubscriber"> | null>(null);
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
@@ -28,17 +28,17 @@ export default function NewsletterSubscribersTable() {
     setMessage(null);
 
     try {
-      const result = await resendConfirmation({ subscriberId });
+      const result = await resendWelcome({ subscriberId });
 
       if (result === "sent") {
-        setMessage({ tone: "success", text: "Confirmation email sent." });
+        setMessage({ tone: "success", text: "Subscriber activated and welcome email sent." });
       } else if (result === "not_pending") {
         setMessage({ tone: "error", text: "This subscriber is no longer pending." });
       } else {
         setMessage({ tone: "error", text: "Subscriber not found." });
       }
     } catch {
-      setMessage({ tone: "error", text: "Could not resend the confirmation email." });
+      setMessage({ tone: "error", text: "Could not send the welcome email." });
     } finally {
       setSendingId(null);
     }
@@ -112,7 +112,7 @@ export default function NewsletterSubscribersTable() {
                       {sendingId === subscriber._id ? "Sending…" : "Actions"}
                     </option>
                     {subscriber.status === "pending" ? (
-                      <option value="resend">Resend confirmation</option>
+                      <option value="resend">Activate and send welcome</option>
                     ) : null}
                   </select>
                 </td>

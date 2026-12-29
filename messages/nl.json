@@ -328,7 +328,7 @@
       "label": "Donatiefrequentie",
       "monthly": {
         "title": "Maandelijkse steun",
-        "subtitle": "Duurzame impact, maand na maand"
+        "subtitle": "Duurzame impact door een blijvende bijdrage"
       },
       "once": {
         "title": "Eenmalige donatie",
@@ -353,6 +353,7 @@
       "submit": {
         "monthly": "Ga verder met € {amount} per maand",
         "once": "Ga verder met een donatie van € {amount}",
+        "selectFrequency": "Kies een donatiefrequentie",
         "selectAmount": "Kies een donatiebedrag",
         "enterAmount": "Vul uw donatiebedrag in"
       },
@@ -365,14 +366,20 @@
       "eyebrow": "Uw gegevens",
       "title": "Ga verder naar veilig betalen",
       "subtitle": "Wij gebruiken deze gegevens om Stripe vooraf in te vullen en uw donatiebewijs te versturen.",
-      "name": "Naam",
+      "name": "Volledige naam",
       "email": "E-mailadres",
       "confirmEmail": "Bevestig e-mailadres",
+      "salutation": {
+        "label": "Aanhef",
+        "mr": "Dhr.",
+        "mrs": "Mevr.",
+        "other": "Anders"
+      },
       "newsletterLabel": "Houd mij op de hoogte van Pharma4Ghana",
       "newsletterDescription": "Een paar keer per jaar informeren wij onze Vrienden over onze voortgang.",
       "continue": "Ga veilig verder met Stripe",
       "close": "Sluit betaalgegevens",
-      "validation": "Vul uw naam en een geldig e-mailadres in.",
+      "validation": "Vul uw volledige naam en een geldig e-mailadres in.",
       "emailMismatch": "De e-mailadressen komen niet overeen."
     },
     "options": {

@@ -3,6 +3,41 @@ import { createServer } from "node:http";
 const port = 4100;
 let lastCheckoutRequest = null;
 let lastCustomerRequest = null;
+let priceOverrides = {};
+let lastPriceRequest = null;
+
+if (!process.env.STRIPE_FIXTURE_PRODUCTS) {
+  throw new Error("Missing STRIPE_FIXTURE_PRODUCTS for the Stripe API fixture.");
+}
+const products = JSON.parse(process.env.STRIPE_FIXTURE_PRODUCTS);
+const prices = new Map(
+  Object.entries(products).flatMap(([frequency, product]) =>
+    Object.entries(product.prices).map(([option, price]) => [
+      price.priceId,
+      {
+        id: price.priceId,
+        object: "price",
+        active: true,
+        currency: "eur",
+        product: product.productId,
+        unit_amount: price.amount,
+        type: frequency === "monthly" ? "recurring" : "one_time",
+        recurring: frequency === "monthly" ? { interval: "month", interval_count: 1 } : null,
+        metadata: {
+          purpose:
+            frequency === "monthly"
+              ? "custom"
+              : {
+                  25: "materials",
+                  50: "computer",
+                  100: "student",
+                  variable: "custom",
+                }[option],
+        },
+      },
+    ]),
+  ),
+);
 
 function checkoutSession(id, paymentStatus) {
   return {
@@ -44,6 +79,57 @@ const server = createServer(async (request, response) => {
 
   if (request.method === "GET" && url.pathname === "/health") {
     response.writeHead(200).end("ok");
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/price-overrides") {
+    let body = "";
+    for await (const chunk of request) {
+      body += chunk.toString();
+    }
+    priceOverrides = JSON.parse(body);
+    response.writeHead(200).end("ok");
+    return;
+  }
+
+  const priceMatch = url.pathname.match(/^\/v1\/prices\/([^/]+)$/);
+  if (request.method === "GET" && priceMatch) {
+    const price = prices.get(decodeURIComponent(priceMatch[1]));
+    response.writeHead(price ? 200 : 404, { "Content-Type": "application/json" });
+    response.end(
+      JSON.stringify(
+        price
+          ? { ...price, ...priceOverrides }
+          : { error: { message: "Unknown Stripe fixture price." } },
+      ),
+    );
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/v1/prices") {
+    let body = "";
+    for await (const chunk of request) {
+      body += chunk.toString();
+    }
+    lastPriceRequest = Object.fromEntries(new URLSearchParams(body));
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(
+      JSON.stringify({
+        id: "price_test_single_variable_amount",
+        object: "price",
+        active: true,
+        currency: lastPriceRequest.currency,
+        product: lastPriceRequest.product,
+        unit_amount: Number(lastPriceRequest.unit_amount),
+        type: "one_time",
+      }),
+    );
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/price-request") {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify(lastPriceRequest));
     return;
   }
 

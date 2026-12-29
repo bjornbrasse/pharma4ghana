@@ -328,7 +328,7 @@
       "label": "Donation frequency",
       "monthly": {
         "title": "Monthly support",
-        "subtitle": "Sustainable impact, month after month"
+        "subtitle": "Sustainable impact from a durable contribution"
       },
       "once": {
         "title": "One-time donation",
@@ -353,6 +353,7 @@
       "submit": {
         "monthly": "Continue with € {amount} per month",
         "once": "Continue with a € {amount} donation",
+        "selectFrequency": "Select a donation frequency",
         "selectAmount": "Select a donation amount",
         "enterAmount": "Enter your donation amount"
       },
@@ -365,14 +366,20 @@
       "eyebrow": "Your details",
       "title": "Continue to secure checkout",
       "subtitle": "We use these details to prefill Stripe and send your donation receipt.",
-      "name": "Name",
+      "name": "Full name",
       "email": "Email address",
       "confirmEmail": "Confirm email address",
+      "salutation": {
+        "label": "Salutation",
+        "mr": "Mr.",
+        "mrs": "Mrs.",
+        "other": "Other"
+      },
       "newsletterLabel": "Keep me informed about Pharma4Ghana",
       "newsletterDescription": "A few times per year, we send our Friends an update about our progress.",
       "continue": "Continue securely with Stripe",
       "close": "Close checkout details",
-      "validation": "Enter your name and a valid email address.",
+      "validation": "Enter your full name and a valid email address.",
       "emailMismatch": "The email addresses do not match."
     },
     "options": {

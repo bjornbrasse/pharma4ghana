@@ -2,10 +2,10 @@
 
 import type Stripe from "stripe";
 import { v } from "convex/values";
-import { getDonationPurposeForProduct } from "../src/lib/donation-options";
+import type { StripeRuntimeConfig } from "../src/lib/stripe-runtime-config";
 import { internal } from "./_generated/api";
 import { internalAction, type ActionCtx } from "./_generated/server";
-import { getStripeClient } from "./lib/stripe";
+import { getStripeClient, getStripeConfig } from "./lib/stripe";
 
 function getId(value: { id: string } | string | null) {
   return typeof value === "string" ? value : value?.id;
@@ -29,8 +29,14 @@ function getAddress(address: Stripe.Address | null | undefined) {
   };
 }
 
-async function getCustomer(stripeCustomerId: string) {
-  const customer = await getStripeClient().customers.retrieve(stripeCustomerId);
+function getSubscriptionPurpose(subscription: Stripe.Subscription) {
+  return (
+    subscription.items.data[0]?.price.metadata.purpose ?? subscription.metadata.purpose ?? "custom"
+  );
+}
+
+async function getCustomer(stripeCustomerId: string, config: StripeRuntimeConfig) {
+  const customer = await getStripeClient(config).customers.retrieve(stripeCustomerId);
 
   if (customer.deleted || !customer.email) {
     throw new Error(`Stripe customer ${stripeCustomerId} has no usable email address.`);
@@ -43,14 +49,15 @@ async function getCustomer(stripeCustomerId: string) {
   };
 }
 
-async function getSubscription(stripeSubscriptionId: string) {
-  return getStripeClient().subscriptions.retrieve(stripeSubscriptionId);
+async function getSubscription(stripeSubscriptionId: string, config: StripeRuntimeConfig) {
+  return getStripeClient(config).subscriptions.retrieve(stripeSubscriptionId);
 }
 
 async function syncSubscription(
   ctx: ActionCtx,
   event: Stripe.Event,
   subscription: Stripe.Subscription,
+  config: StripeRuntimeConfig,
 ) {
   if (subscription.metadata.source !== "donation-page") {
     console.info("Skipped non-donation subscription webhook.", {
@@ -65,7 +72,7 @@ async function syncSubscription(
     throw new Error(`Subscription ${subscription.id} has no Stripe customer.`);
   }
 
-  const customer = await getCustomer(stripeCustomerId);
+  const customer = await getCustomer(stripeCustomerId, config);
   const [item] = subscription.items.data;
   const price = item?.price;
   const quantity = item?.quantity ?? 1;
@@ -93,7 +100,7 @@ async function syncSubscription(
     stripeSubscriptionId: subscription.id,
     subscriptionStatus: subscription.status,
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
-    purpose: getDonationPurposeForProduct(stripeProductId, subscription.metadata.purpose),
+    purpose: getSubscriptionPurpose(subscription),
     amount: price.unit_amount * quantity,
     currency: price.currency,
     stripePriceId: price.id,
@@ -106,6 +113,7 @@ async function processCheckoutSession(
   ctx: ActionCtx,
   event: Stripe.Event,
   session: Stripe.Checkout.Session,
+  config: StripeRuntimeConfig,
 ) {
   if (session.metadata?.source !== "donation-page") {
     return;
@@ -122,7 +130,7 @@ async function processCheckoutSession(
       throw new Error(`Checkout Session ${session.id} has no subscription.`);
     }
 
-    await syncSubscription(ctx, event, await getSubscription(stripeSubscriptionId));
+    await syncSubscription(ctx, event, await getSubscription(stripeSubscriptionId, config), config);
     return;
   }
 
@@ -151,10 +159,16 @@ async function processCheckoutSession(
     amount,
     currency,
     paidAt: event.created * 1000,
+    testMode: !event.livemode,
   });
 }
 
-async function processPaidInvoice(ctx: ActionCtx, event: Stripe.Event, invoice: Stripe.Invoice) {
+async function processPaidInvoice(
+  ctx: ActionCtx,
+  event: Stripe.Event,
+  invoice: Stripe.Invoice,
+  config: StripeRuntimeConfig,
+) {
   if (invoice.amount_paid <= 0) {
     return;
   }
@@ -166,9 +180,9 @@ async function processPaidInvoice(ctx: ActionCtx, event: Stripe.Event, invoice: 
   }
 
   const [customer, subscription, expandedInvoice] = await Promise.all([
-    getCustomer(stripeCustomerId),
-    getSubscription(subscriptionId),
-    getStripeClient().invoices.retrieve(invoice.id, {
+    getCustomer(stripeCustomerId, config),
+    getSubscription(subscriptionId, config),
+    getStripeClient(config).invoices.retrieve(invoice.id, {
       expand: ["payments.data.payment.payment_intent"],
     }),
   ]);
@@ -182,25 +196,23 @@ async function processPaidInvoice(ctx: ActionCtx, event: Stripe.Event, invoice: 
   );
   const paymentIntentId = getId(invoicePayment?.payment.payment_intent ?? null);
 
-  await syncSubscription(ctx, event, subscription);
+  await syncSubscription(ctx, event, subscription, config);
   await ctx.runMutation(internal.donation.recordPaid, {
     stripeEventId: event.id,
     ...customer,
     locale: getLocale(subscription.metadata.locale),
     stripePaymentIntentId: paymentIntentId,
     stripeInvoiceId: invoice.id,
-    purpose:
-      invoice.parent?.subscription_details?.metadata?.purpose ??
-      subscription.metadata.purpose ??
-      "custom",
+    purpose: getSubscriptionPurpose(subscription),
     frequency: "monthly",
     amount: invoice.amount_paid,
     currency: invoice.currency,
     paidAt: (invoice.status_transitions.paid_at ?? event.created) * 1000,
+    testMode: !event.livemode,
   });
 }
 
-async function processRefund(ctx: ActionCtx, refund: Stripe.Refund) {
+async function processRefund(ctx: ActionCtx, refund: Stripe.Refund, config: StripeRuntimeConfig) {
   if (refund.status !== "succeeded") {
     return;
   }
@@ -210,7 +222,7 @@ async function processRefund(ctx: ActionCtx, refund: Stripe.Refund) {
     return;
   }
 
-  const charge = await getStripeClient().charges.retrieve(chargeId);
+  const charge = await getStripeClient(config).charges.retrieve(chargeId);
   const paymentIntentId = getId(charge.payment_intent);
   if (!paymentIntentId) {
     return;
@@ -240,33 +252,39 @@ export const processEvent = internalAction({
     if (event.id !== args.eventId) {
       throw new Error("Stripe event ID does not match the verified event payload.");
     }
+    const stripeConfig = getStripeConfig();
 
     switch (event.type) {
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded":
-        await processCheckoutSession(ctx, event, event.data.object);
+        await processCheckoutSession(ctx, event, event.data.object, stripeConfig);
         break;
       case "invoice.paid":
-        await processPaidInvoice(ctx, event, event.data.object);
+        await processPaidInvoice(ctx, event, event.data.object, stripeConfig);
         break;
       case "invoice.payment_failed": {
         const subscriptionId = getId(
           event.data.object.parent?.subscription_details?.subscription ?? null,
         );
         if (subscriptionId) {
-          await syncSubscription(ctx, event, await getSubscription(subscriptionId));
+          await syncSubscription(
+            ctx,
+            event,
+            await getSubscription(subscriptionId, stripeConfig),
+            stripeConfig,
+          );
         }
         break;
       }
       case "customer.subscription.created":
       case "customer.subscription.updated":
-        await syncSubscription(ctx, event, event.data.object);
+        await syncSubscription(ctx, event, event.data.object, stripeConfig);
         break;
       case "customer.subscription.deleted":
-        await syncSubscription(ctx, event, event.data.object);
+        await syncSubscription(ctx, event, event.data.object, stripeConfig);
         break;
       case "refund.created":
-        await processRefund(ctx, event.data.object);
+        await processRefund(ctx, event.data.object, stripeConfig);
         break;
       default:
         break;
